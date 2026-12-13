@@ -1,0 +1,75 @@
+name: Verification CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  zero-float-and-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install verification dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install python-flint mpmath pytest
+      - name: Layer 1 - Zero-float FLINT-Arb certification (Modules 1-5)
+        run: |
+          python -u verify/verify_zero_float.py
+      - name: Layer 2 - 50-digit mpmath independent verification
+        run: |
+          python -u verify/hp_check.py | tee hp_out.txt
+          grep -q "HP_ALL_PASS" hp_out.txt
+      - name: Layer 3 - Pytest suite with adversarial negative controls
+        run: |
+          pytest -v -W error tests/
+
+  lean-formalization:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan and Lean 4.36.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Layer 4 - Lean 4.36.0 Init-only strict build and axiom audit
+        working-directory: lean
+        run: |
+          lake build
+          lean -DwarningAsError=true BartheNaorMinimalProjections.lean | tee axioms.txt
+          if grep -Eq "sorryAx|Lean\.ofReduceBool|Classical\.choice" axioms.txt; then
+            echo "Disallowed axiom detected!"
+            exit 1
+          fi
+          if grep -Eq "\bsorry\b|\badmit\b|\bnative_decide\b" BartheNaorMinimalProjections.lean; then
+            echo "Disallowed proof token detected!"
+            exit 1
+          fi
+
+  paper-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install TeX Live
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y texlive-latex-base texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended
+      - name: Layer 5 - Compile paper/main.pdf cleanly
+        working-directory: paper
+        run: |
+          pdflatex -interaction=nonstopmode -halt-on-error main.tex
+          pdflatex -interaction=nonstopmode -halt-on-error main.tex
+          if grep -Eq "Overfull|Underfull|LaTeX Warning" main.log; then
+            echo "LaTeX warnings or overfull/underfull boxes detected!"
+            grep -E "Overfull|Underfull|LaTeX Warning" main.log
+            exit 1
+          fi
+          test -s main.pdf
