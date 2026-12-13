@@ -440,7 +440,7 @@ def run_module_1():
     tail_max = p_factor * (C1 / arb(50) + C2 / arb(375))
     B_tail_at_5 = p_factor * (C1 / arb(5) + C2 / arb(25))
     B_all = arb_max(B_max, B_tail_at_5)
-    y_cut = B_all * (th_hi - th_lo)
+    y_cut = B_all * (th_hi - th_lo) + (-arb(25) / arb(2)).exp()
     margin = pos_min - neg1_max - tail_max
     assert margin > arb(0)
     assert min_tilde_phi_26 > y_cut
@@ -518,9 +518,7 @@ def run_module_2():
             gm = (-tm * tm / arb(2)).exp()
             dgm = -tm * gm
             lip_t = arb(abs(dpm).upper()) + dt_j / arb(2)
-            l1 = arb(6) + arb(3) * tb
-            l2 = arb(4) * tb * tb
-            lip_th = l2 if l2 < l1 else l1
+            lip_th = arb(6) + arb(3) * tb
             rad = lip_th * d_th + lip_t * (dt_j / arb(2))
             pb = pm + arb(0, rad.upper())
             f_lo = arb(pb.lower())

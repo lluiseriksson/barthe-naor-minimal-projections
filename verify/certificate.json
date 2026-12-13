@@ -16,7 +16,7 @@
       "C1_upper": "2.4529975",
       "C2_upper": "3.9954264",
       "margin_lower": "0.061540805",
-      "elapsed_s": 12
+      "elapsed_s": 5
     },
     {
       "module": 2,
@@ -24,9 +24,9 @@
         "4/9",
         "50/101"
       ],
-      "slabs": 87,
-      "min_J_lower": "3.0679093e-5",
-      "elapsed_s": 15
+      "slabs": 225,
+      "min_J_lower": "7.2754308e-5",
+      "elapsed_s": 12
     },
     {
       "module": 3,
