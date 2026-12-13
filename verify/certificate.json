@@ -5,7 +5,7 @@
     0,
     0
   ],
-  "total_elapsed_s": 672,
+  "total_elapsed_s": 222,
   "modules": [
     {
       "module": 1,
@@ -16,7 +16,7 @@
       "C1_upper": "2.4529975",
       "C2_upper": "3.9954264",
       "margin_lower": "0.061540805",
-      "elapsed_s": 5
+      "elapsed_s": 13
     },
     {
       "module": 2,
@@ -26,7 +26,7 @@
       ],
       "slabs": 225,
       "min_J_lower": "7.2754308e-5",
-      "elapsed_s": 12
+      "elapsed_s": 60
     },
     {
       "module": 3,
@@ -34,13 +34,29 @@
         "1/60",
         "4/9"
       ],
-      "slabs_3A": 67,
+      "slabs_3A": 66,
       "slabs_3B": 44,
       "slabs_3C": 172,
-      "slabs": 283,
+      "slabs": 282,
       "min_I_lower": "1.0077851e-5",
-      "min_mid_I_lower": "0.0028302039",
-      "elapsed_s": 90
+      "min_mid_I_lower": "0.0028215440",
+      "min_top_margin_lower": "0.00022258882",
+      "small_y_branch1_slabs": {
+        "3A": 0,
+        "3B": 0,
+        "3C": 143
+      },
+      "small_y_branch2_slabs": {
+        "3A": 66,
+        "3B": 44,
+        "3C": 29
+      },
+      "small_y_branch2_margin_lower": {
+        "3A": "0.34044544",
+        "3B": "0.045841772",
+        "3C": "0.0090866944"
+      },
+      "elapsed_s": 28
     },
     {
       "module": 4,
@@ -49,24 +65,70 @@
         "4/9"
       ],
       "slabs_by_band": {
-        "4A": 143,
+        "4A": 138,
         "4B1": 120,
         "4B2": 49,
         "4B3a": 12,
         "4B3b": 16,
         "4C": 10
       },
-      "margins_by_band": {
-        "4A": "3.1062621e-7",
-        "4B1": "2.8940671e-8",
-        "4B2": "4.3310420e-7",
-        "4B3a": "0.00092137646",
-        "4B3b": "0.00071972309",
-        "4C": "0.00038663426"
+      "component_margin_definitions": {
+        "cf": "closed-form excess coeff (gain - loss, per unit tau)",
+        "gq": "global quartic normalised ratio margin (min of gq_v2, gq_exc)",
+        "gq_v2": "4B1 boxes closed by V2/2^(theta-1/2) > min(1, L/2^(theta-1/2)) alone",
+        "gq_exc": "4B1 boxes closed by V2 ratio + quartic excess ratio",
+        "si": "strong-induction normalised ratio margin (min of si_v2, si_exc)",
+        "si_v2": "4B2 boxes closed by V2/2^(theta-1/2) > 1 alone",
+        "si_exc": "4B2 boxes closed by V2 ratio + Jensen excess ratio",
+        "b012": "Bound 2 absolute margin",
+        "gp": "G_p - C_* absolute margin"
       },
-      "slabs": 350,
-      "min_margin_lower": "2.8940671e-8",
-      "elapsed_s": 542
+      "component_margins_by_band": {
+        "4A": {
+          "gp": "1.4730492e-6"
+        },
+        "4B1": {
+          "cf": "0.046597351",
+          "gq": "2.8940671e-8",
+          "gq_v2": "0.00013436895",
+          "gq_exc": "2.8940671e-8",
+          "gp": "1.0816803e-6"
+        },
+        "4B2": {
+          "cf": "0.032260326",
+          "si": "4.3310420e-7",
+          "si_v2": "0.00018529388",
+          "si_exc": "4.3310420e-7",
+          "gp": "5.6181686e-6"
+        },
+        "4B3a": {
+          "cf": "0.018999928",
+          "b012": "0.00092137646",
+          "gp": "0.0094564616"
+        },
+        "4B3b": {
+          "cf": "0.039967581",
+          "b012": "0.00071972309",
+          "gp": "0.0034866799"
+        },
+        "4C": {
+          "cf": "0.64157546",
+          "b012": "0.00038663426"
+        }
+      },
+      "tau_c_factor_used_by_band": {
+        "4B3a": [
+          "3/1"
+        ],
+        "4B3b": [
+          "3/1"
+        ],
+        "4C": [
+          "3/1"
+        ]
+      },
+      "slabs": 345,
+      "elapsed_s": 96
     },
     {
       "module": 5,
@@ -80,7 +142,7 @@
       "need_60_upper": "0.029595435",
       "G_inf_lower": "0.75502036",
       "need_40_upper": "0.75154208",
-      "elapsed_s": 11
+      "elapsed_s": 24
     }
   ]
 }

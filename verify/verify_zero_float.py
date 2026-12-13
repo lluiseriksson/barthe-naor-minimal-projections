@@ -618,6 +618,9 @@ def _mod3_worker(task):
     min_I_w = arb(100)
     min_mid_w = arb(100)
     min_top_w = arb(100)
+    n_br1 = 0
+    n_br2 = 0
+    min_br2_w = arb(100)
 
     while slabs:
         th_lo, th_hi = slabs.pop()
@@ -634,7 +637,7 @@ def _mod3_worker(task):
         coeffs, _ = precompute_phi_coeffs(th_m, K_max)
         assert arb(3) * m2_b * m2_b - m4_b > Q(1, 10)
 
-        f2_los, g2_his, ws = [], [], []
+        f2_los, g2_his, ws, phi_bs, f_his = [], [], [], [], []
         sec_meas_top = arb(0)
         max_sec_15_T = arb(0)
         u1_010_lo = arb(100)
@@ -645,7 +648,7 @@ def _mod3_worker(task):
             phi_m = eval_phi_point(coeffs, um)
             lip_u = ub if ub < arb(1) else arb(1)
             l1 = arb(7) + arb(2) * ub
-            l2 = arb(3) * ub * ub + (ub ** 3) / arb(2)
+            l2 = arb(3) * ub * ub + (ub ** 4) / arb(2)
             lip_th = l2 if l2 < l1 else l1
             rad = lip_th * d_th + lip_u * (du / arb(2))
             phi_b = phi_m + arb(0, rad.upper())
@@ -660,12 +663,23 @@ def _mod3_worker(task):
             f2_los.append(f2_lo)
             g2_his.append(g2_hi)
             ws.append(w_j)
+            phi_bs.append(phi_b)
+            f_his.append(f_hi)
             if ua >= Q(3, 2):
                 max_sec_15_T = arb_max(max_sec_15_T, f_hi)
                 if f_hi > y_top:
                     sec_meas_top += w_j
             if ua <= arb(4) and arb(phi_b.lower()) <= Q(1, 10) and ua < u1_010_lo:
                 u1_010_lo = ua
+
+        # [G2] Lower-side control on the main lobe: on every u-cell inside [1/50, 3/2]
+        # the certified enclosure satisfies phi_p > -y_floor (on [0, 1/50], phi_p >= 1 - m2 u^2/2 > 0
+        # analytically). y_floor = y_top in 3A and y_floor = sec_all in 3B/3C (set below).
+        def main_lobe_lower_ok(y_floor):
+            for j in range(Nu):
+                if u_pts[j + 1] <= Q(3, 2) and not (phi_bs[j] > -y_floor):
+                    return False
+            return True
 
         if name == "3A":
             one_m_y = arb(1) - y_top
@@ -674,16 +688,42 @@ def _mod3_worker(task):
             main_lo = (c_u1.sqrt() - cp_hi.sqrt()) / one_m_y.sqrt()
             sec_hi = sec_meas_top + arb(1) / arb(T_int)
             top_margin = main_lo - sec_hi
-            top_ok = top_margin > arb(0)
+            # [G2] No re-crossing on (u_1(y), 3/2): phi_p'(u) <= -m2 u + m4 u^3 / 6 < 0 whenever
+            # u^2 < 6 m2 / m4, so 6 m2 / m4 > 9/4 makes phi_p strictly decreasing on (0, 3/2];
+            # together with phi_p > -y_top on [0, 3/2] this gives
+            # {|phi_p| > y} cap (0, 3/2) = (0, u_1(y)) for every y in [y_top, 1).
+            mono_ok = (arb(6) * m2_b / m4_b) > Q(9, 4)
+            lower_ok = main_lobe_lower_ok(y_top)
+            top_ok = (top_margin > arb(0)) and mono_ok and lower_ok
             y_hi_check = y_top
         else:
             ibp_hi = two_Mg_upper(th_b) / arb(T_int)
             sec_all = arb_max(max_sec_15_T, ibp_hi)
             tay_ok = (arb(3) * m2_b * m2_b - m4_b) / arb(24) - (m2_b ** 3) * Q(2025, 10000) / arb(48) > arb(0)
-            main_mid_ok = True
+            # [G2] Fixed point for sec_all: on every u-cell of [0.44, 3/2] where the Gaussian
+            # upper bound exp(-c_* u_a^2) is <= sec_all, require |phi_p| <= sec_all; if violated,
+            # raise sec_all and repeat. On termination:
+            #   (i)  sup_{u >= 3/2} |phi_p| <= sec_all,
+            #   (ii) |phi_p| <= sec_all on every cell of [0.44, 3/2] with exp(-c_* u_a^2) <= sec_all,
+            #   (iii) exp(-c_* u^2) > phi_p on every other cell of [0.44, 3/2] (certified below).
+            fix_ok = False
+            for _ in range(8):
+                extra = arb(0)
+                for j in range(Nu):
+                    ua, ub = u_pts[j], u_pts[j + 1]
+                    if ua >= Q(44, 100) and ub <= Q(3, 2):
+                        if not ((-cp_lo * ua * ua).exp() > sec_all):
+                            extra = arb_max(extra, f_his[j])
+                if extra <= sec_all:
+                    fix_ok = True
+                    break
+                sec_all = arb(extra.upper())
+            main_mid_ok = fix_ok
             for j in range(Nu):
+                if not main_mid_ok:
+                    break
                 ua, ub = u_pts[j], u_pts[j + 1]
-                if ua >= Q(45, 100) and ub <= Q(5, 2):
+                if ua >= Q(44, 100) and ub <= Q(3, 2):
                     g_hi_j = (-cp_lo * ua * ua).exp()
                     if g_hi_j > sec_all:
                         um = (ua + ub) / arb(2)
@@ -692,14 +732,16 @@ def _mod3_worker(task):
                         gm = (-cp_hi * um * um).exp()
                         dgm = -arb(2) * cp_hi * um * gm
                         l1 = arb(7) + arb(2) * ub
-                        l2 = arb(3) * ub * ub + (ub ** 3) / arb(2)
+                        l2 = arb(3) * ub * ub + (ub ** 4) / arb(2)
                         lip_th = l2 if l2 < l1 else l1
                         rad_diff = (arb(abs(dgm - dphi_m).upper()) + du_j) * (du_j / arb(2)) + lip_th * d_th
                         if not ((gm - phi_m) > rad_diff):
                             main_mid_ok = False
                             break
+            # [G2] Lower side: phi_p > -sec_all on [0, 3/2].
+            lower_ok = main_lobe_lower_ok(sec_all)
             top_margin = y_top - sec_all
-            top_ok = tay_ok and main_mid_ok and (top_margin > arb(0))
+            top_ok = tay_ok and main_mid_ok and lower_ok and (top_margin > arb(0))
             y_hi_check = arb_min(y_top, sec_all + Q(1, 100))
 
         g_tail = (-arb(2) * cp_lo * arb(T_int * T_int)).exp() / arb(2 * T_int)
@@ -708,6 +750,10 @@ def _mod3_worker(task):
         dy = (y_hi_check - y_lo_all) / arb(Ny)
         slab_min_I = arb(100)
         slab_mid_I = arb(100)
+        # [G3] Mid band [A, B] := [2/5, min(3/5, y_hi)]; every y-cell meeting [A, B] is included,
+        # so slab_mid_I <= inf_{y in [A, B]} I_p(y), and the small-y weighting uses log(B / A).
+        mid_A = Q(2, 5)
+        mid_B = arb(arb_min(Q(3, 5), y_hi_check).lower())
         for iy in range(Ny):
             ya = y_lo_all + dy * arb(iy)
             yb = y_lo_all + dy * arb(iy + 1)
@@ -722,22 +768,33 @@ def _mod3_worker(task):
             val_lo = arb(I0_b.lower()) + s / arb(2) - g_tail
             if val_lo < slab_min_I:
                 slab_min_I = val_lo
-            if ya >= Q(40, 100) and yb <= Q(60, 100):
+            if (not (yb <= mid_A)) and (not (ya >= mid_B)):
                 if val_lo < slab_mid_I:
                     slab_mid_I = val_lo
 
+        # [G3] Small-y branch selection. Branch 1 needs I_p(0) > 1/(200 u_1(0.1)). Branch 2 (the
+        # weighted fallback) uses only I_p(0) >= 0, which holds on EVERY slab (3A, 3B, 3C) by
+        # Proposition 2.2, so it is applied uniformly whenever branch 1 is not available.
         if arb(I0_b.lower()) > Q(1, 100) / (arb(2) * u1_010_lo):
             small_y_ok = u1_010_lo > arb(1)
+            branch = 1
         else:
-            small_y_lhs = slab_mid_I * arb(100) * (Q(3, 2)).log()
+            mid_ok = mid_B > mid_A
+            small_y_lhs = slab_mid_I * arb(100) * (mid_B / mid_A).log() if mid_ok else arb(-1)
             small_y_rhs = arb(1) / (arb(4) * u1_010_lo)
-            small_y_ok = (u1_010_lo > arb(1)) and (slab_mid_I < arb(50)) and (small_y_lhs > small_y_rhs)
+            small_y_ok = mid_ok and (u1_010_lo > arb(1)) and (slab_mid_I < arb(50)) and (small_y_lhs > small_y_rhs)
+            branch = 2
 
         if top_ok and (slab_min_I > arb(0)) and small_y_ok:
             checked += 1
             min_I_w = arb_min(min_I_w, slab_min_I)
             min_mid_w = arb_min(min_mid_w, slab_mid_I)
             min_top_w = arb_min(min_top_w, top_margin)
+            if branch == 1:
+                n_br1 += 1
+            else:
+                n_br2 += 1
+                min_br2_w = arb_min(min_br2_w, small_y_lhs - small_y_rhs)
         else:
             assert (th_hi - th_lo) > Q(1, 200000), (
                 f"Mod 3 ({name}) failed at th={th_m}: top_ok={top_ok}, min_I={slab_min_I}"
@@ -751,6 +808,9 @@ def _mod3_worker(task):
         min_I_w.lower().str(12, radius=False),
         min_mid_w.lower().str(12, radius=False),
         min_top_w.lower().str(12, radius=False),
+        n_br1,
+        n_br2,
+        min_br2_w.lower().str(12, radius=False),
     )
 
 
@@ -769,12 +829,18 @@ def run_module_3(n_workers):
             tasks.append((name, xa.numerator, xa.denominator, xb.numerator, xb.denominator, reg, T_int, yn, yd))
 
     counts = {"3A": 0, "3B": 0, "3C": 0}
+    br1 = {"3A": 0, "3B": 0, "3C": 0}
+    br2 = {"3A": 0, "3B": 0, "3C": 0}
+    br2_margin = {"3A": arb(100), "3B": arb(100), "3C": arb(100)}
     min_I_all = arb(100)
     min_mid_all = arb(100)
     min_top_all = arb(100)
     with concurrent.futures.ProcessPoolExecutor(max_workers=n_workers) as ex:
-        for name, cnt, sI, sM, sT in ex.map(_mod3_worker, tasks):
+        for name, cnt, sI, sM, sT, nb1, nb2, sB2 in ex.map(_mod3_worker, tasks):
             counts[name] += cnt
+            br1[name] += nb1
+            br2[name] += nb2
+            br2_margin[name] = arb_min(br2_margin[name], arb(sB2))
             min_I_all = arb_min(min_I_all, arb(sI))
             min_mid_all = arb_min(min_mid_all, arb(sM))
             min_top_all = arb_min(min_top_all, arb(sT))
@@ -786,6 +852,10 @@ def run_module_3(n_workers):
         f"min_I>={min_I_all.lower().str(5, radius=False)}, min_mid_I>={min_mid_all.lower().str(5, radius=False)}, "
         f"min_top>={min_top_all.lower().str(5, radius=False)} ({int(dt)}s)"
     )
+    for name in ("3A", "3B", "3C"):
+        msg = br2_margin[name].lower().str(5, radius=False) if br2[name] > 0 else "n/a"
+        print(f"  [MOD {name}] small-y branch 1 (I_p(0) > 1/(200 u_1)): {br1[name]} slabs; "
+              f"branch 2 (weighted fallback, I_p(0) >= 0): {br2[name]} slabs, min(lhs - rhs) >= {msg}")
     return {
         "module": 3,
         "theta_interval": ["1/60", "4/9"],
@@ -795,6 +865,12 @@ def run_module_3(n_workers):
         "slabs": total_slabs,
         "min_I_lower": min_I_all.lower().str(8, radius=False),
         "min_mid_I_lower": min_mid_all.lower().str(8, radius=False),
+        "min_top_margin_lower": min_top_all.lower().str(8, radius=False),
+        "small_y_branch1_slabs": br1,
+        "small_y_branch2_slabs": br2,
+        "small_y_branch2_margin_lower": {
+            k: (v.lower().str(8, radius=False) if br2[k] > 0 else None) for k, v in br2_margin.items()
+        },
         "elapsed_s": int(dt),
     }
 
@@ -996,6 +1072,8 @@ def certify_global_quartic_slab(th_lo, th_hi, tau_lo_band, tau_hi_band, s2_min_c
             boxes.append((ta, tb, s1a, s1b))
 
     min_m = arb(100)
+    min_v2 = arb(100)
+    min_exc = arb(100)
     done = 0
     while boxes:
         if done > 2000:
@@ -1012,6 +1090,7 @@ def certify_global_quartic_slab(th_lo, th_hi, tau_lo_band, tau_hi_band, s2_min_c
         if v2_ratio_lo > ratio_targ:
             done += 1
             min_m = arb_min(min_m, v2_ratio_lo - ratio_targ)
+            min_v2 = arb_min(min_v2, v2_ratio_lo - ratio_targ)
             continue
 
         a1_lo, a1_hi = arb(s1a.sqrt().lower()), arb(s1b.sqrt().upper())
@@ -1064,27 +1143,22 @@ def certify_global_quartic_slab(th_lo, th_hi, tau_lo_band, tau_hi_band, s2_min_c
                 v_lo = u_lo * u_lo * (alpha - Sk * u_lo + A_neg * u_lo * u_lo)
                 v_hi = u_hi * u_hi * (alpha - Sk * u_hi + A_neg * u_hi * u_hi)
                 beta = arb_max(beta, arb(arb_max(v_lo, v_hi).upper()))
-                if A_neg <= arb(0):
-                    if Sk > arb(0):
-                        rm = (arb(2) * alpha) / (arb(3) * Sk)
-                        if not (rm < u_lo or rm > u_hi):
-                            rc = arb_min(u_hi, arb_max(u_lo, rm))
-                            vr = rc * rc * (alpha - Sk * rc + A_neg * rc * rc)
-                            beta = arb_max(beta, arb(vr.upper()))
+                # Interior critical points of q(u) = u^2 (alpha - S u + A u^2), q'(u) = u (2 alpha - 3 S u + 4 A u^2).
+                # The positive root giving the local maximum is r_* = 4 alpha / (3 S + sqrt(9 S^2 - 32 A alpha))
+                # (rationalised form; valid for A < 0, A = 0 and A > 0 with nonnegative discriminant).
+                # If disc < 0 (only possible for A > 0), q is increasing and the endpoints suffice.
+                disc = arb(9) * Sk * Sk - arb(32) * A_neg * alpha
+                if disc.contains(arb(0)) and A_neg > arb(0):
+                    rm_list = [(arb(3) * Sk) / (arb(8) * A_neg)]
+                elif disc > arb(0) or disc.contains(arb(0)):
+                    rm_list = [(arb(4) * alpha) / (arb(3) * Sk + arb_max(arb(0), disc).sqrt())]
                 else:
-                    disc = arb(9) * Sk * Sk - arb(32) * A_neg * alpha
-                    if disc > arb(0):
-                        rm = (arb(3) * Sk - disc.sqrt()) / (arb(8) * A_neg)
-                        if not (rm < u_lo or rm > u_hi):
-                            rc = arb_min(u_hi, arb_max(u_lo, rm))
-                            vr = rc * rc * (alpha - Sk * rc + A_neg * rc * rc)
-                            beta = arb_max(beta, arb(vr.upper()))
-                    elif disc.contains(arb(0)):
-                        rm = (arb(3) * Sk) / (arb(8) * A_neg)
-                        if not (rm < u_lo or rm > u_hi):
-                            rc = arb_min(u_hi, arb_max(u_lo, rm))
-                            vr = rc * rc * (alpha - Sk * rc + A_neg * rc * rc)
-                            beta = arb_max(beta, arb(vr.upper()))
+                    rm_list = []
+                for rm in rm_list:
+                    if not (rm < u_lo or rm > u_hi):
+                        rc = arb_min(u_hi, arb_max(u_lo, rm))
+                        vr = rc * rc * (alpha - Sk * rc + A_neg * rc * rc)
+                        beta = arb_max(beta, arb(vr.upper()))
             e_a = alpha * m2_lo * ta - arb(3) * beta * m2_hi * m2_hi * ta * ta
             e_b = alpha * m2_lo * tb - arb(3) * beta * m2_hi * m2_hi * tb * tb
             exc_lo = (gam0_lo / arb(2)) * arb_min(e_a, e_b)
@@ -1097,6 +1171,7 @@ def certify_global_quartic_slab(th_lo, th_hi, tau_lo_band, tau_hi_band, s2_min_c
         if best_m > arb(0):
             done += 1
             min_m = arb_min(min_m, best_m)
+            min_exc = arb_min(min_exc, best_m)
         else:
             if (s1b - s1a) >= (tb - ta) and (s1b - s1a) > Q(1, 2000):
                 sm = (s1a + s1b) / arb(2)
@@ -1108,6 +1183,7 @@ def certify_global_quartic_slab(th_lo, th_hi, tau_lo_band, tau_hi_band, s2_min_c
                 boxes.append((tm, tb, s1a, s1b))
             else:
                 return False, best_m
+    certify_global_quartic_slab.last_split = (min_v2, min_exc)
     return True, min_m
 
 
@@ -1139,6 +1215,8 @@ def certify_strong_induction_slab(th_lo, th_hi, tau_lo_band, tau_hi_band, s2_min
             boxes.append((ta, tb, s1a, s1b))
 
     min_m = arb(100)
+    min_v2 = arb(100)
+    min_exc = arb(100)
     done = 0
     while boxes:
         if done > 500:
@@ -1155,6 +1233,7 @@ def certify_strong_induction_slab(th_lo, th_hi, tau_lo_band, tau_hi_band, s2_min
         if v2_ratio_lo > arb(1):
             done += 1
             min_m = arb_min(min_m, v2_ratio_lo - arb(1))
+            min_v2 = arb_min(min_v2, v2_ratio_lo - arb(1))
             continue
         a1_lo, a1_hi = arb(s1a.sqrt().lower()), arb(s1b.sqrt().upper())
         a2_lo, a2_hi = arb(s2a.sqrt().lower()), arb(s2b.sqrt().upper())
@@ -1165,6 +1244,7 @@ def certify_strong_induction_slab(th_lo, th_hi, tau_lo_band, tau_hi_band, s2_min
         if margin > arb(0):
             done += 1
             min_m = arb_min(min_m, margin)
+            min_exc = arb_min(min_exc, margin)
         else:
             if (s1b - s1a) >= (tb - ta) and (s1b - s1a) > Q(1, 2000):
                 sm = (s1a + s1b) / arb(2)
@@ -1176,6 +1256,7 @@ def certify_strong_induction_slab(th_lo, th_hi, tau_lo_band, tau_hi_band, s2_min
                 boxes.append((tm, tb, s1a, s1b))
             else:
                 return False, margin
+    certify_strong_induction_slab.last_split = (min_v2, min_exc)
     return True, min_m
 
 
@@ -1209,7 +1290,7 @@ def certify_Gp_on_slab(th_lo, th_hi, tau_cut, T_int, s_max_cap=None):
         pm, dpm = eval_phi_and_dphi(coeffs, um)
         lip_u = ub if ub < arb(1) else arb(1)
         l1 = arb(7) + arb(2) * ub
-        l2 = arb(3) * ub * ub + (ub ** 3) / arb(2)
+        l2 = arb(3) * ub * ub + (ub ** 4) / arb(2)
         lip_th = l2 if l2 < l1 else l1
         rad_p = lip_th * d_th + arb(abs(dpm).upper()) * h_u + Q(1, 2) * m2_hi * h_u * h_u
         hi = arb((abs(pm) + rad_p).upper())
@@ -1260,10 +1341,15 @@ def certify_Gp_on_slab(th_lo, th_hi, tau_cut, T_int, s_max_cap=None):
         gm = (-c_main * um * um).exp()
         dgm = -arb(2) * c_main * um * gm
         l1 = arb(7) + arb(2) * ub
-        l2 = arb(3) * ub * ub + (ub ** 3) / arb(2)
+        l2 = arb(3) * ub * ub + (ub ** 4) / arb(2)
         lip_th = l2 if l2 < l1 else l1
         rad_d = (arb(abs(dgm - dpm).upper()) + du_chk) * h_chk + lip_th * d_th
         if not ((gm - pm) > rad_d):
+            return False, arb(-1)
+        # Lower side of R <= 1 (i.e. |phi_p| <= exp(-c_main u^2), not only phi_p <= exp(-c_main u^2)):
+        # certify phi_p > 0 on [0.44, 1.50] (|phi_p''| <= m2 <= 1); on (0, 0.45], phi_p >= 1 - u^2/2 > 0.
+        rad_lo = (arb(abs(dpm).upper()) + du_chk) * h_chk + lip_th * d_th
+        if not (pm > rad_lo):
             return False, arb(-1)
 
     def lookup_max(arr, u_lo, u_hi, oob_val):
@@ -1438,15 +1524,34 @@ def certify_bound_012_slab(th_lo, th_hi, tau_a, tau_b, N_t=80):
 
 
 def _mod4_worker(task):
+    """Certify one theta-slab of a Module 4 band; returns per-component minimum margins.
+
+    Component margins (all strictly positive on every accepted slab):
+      cf   : closed-form excess, per-unit-tau coefficient  gain - loss  on tau in (0, tau_c]
+      gq   : multi-knot global quartic (4B1), normalised ratio margin
+             (V2_ratio_lo + exc_lo / 2^{theta_hi - 1/2}) - min(1, L / 2^{theta - 1/2})   (or V2_ratio_lo - target)
+      si   : strong-induction Jensen (4B2), normalised ratio margin  V2_ratio_lo + exc_lo / 2^{theta_hi-1/2} - 1
+      b012 : Bound 2 absolute margin  (sqrt(s1)+sqrt(s2))/2 + sqrt(tau)/(2 sqrt 2) - 2^{theta_hi - 1/2}
+      gp   : G_p absolute margin  G_p_lo - C_*^hi
+    """
     ctx.dps = 30
     band, a_num, a_den, b_num, b_den = task
     slabs = [(Q(a_num, a_den), Q(b_num, b_den))]
     cnt = 0
-    bm = arb(100)
+    comp = {}
+    tau_c_used = set()
+
+    def upd(key, val):
+        comp[key] = arb_min(comp[key], val) if key in comp else val
+
     while slabs:
         a, b = slabs.pop()
+        parts = {}
+        ok = True
+        m = arb(0)
         if band == "4A":
             ok, m = certify_Gp_on_slab(a, b, arb(0), 10)
+            parts["gp"] = m
         elif band == "4B1":
             s_cut = Q(33, 100)
             m1 = certify_closed_form_excess(a, b, Q(2, 100))
@@ -1458,8 +1563,10 @@ def _mod4_worker(task):
                     ok, m = False, m3
                 else:
                     ok2, m2 = certify_global_quartic_slab(a, b, Q(2, 100), Q(17, 100), s_cut)
-                    ok = ok2
-                    m = arb_min(m1, arb_min(m2, m3)) if ok2 else m2
+                    ok, m = ok2, m2
+                    if ok2:
+                        sv, se = certify_global_quartic_slab.last_split
+                        parts = {"cf": m1, "gq": m2, "gq_v2": sv, "gq_exc": se, "gp": m3}
         elif band == "4B2":
             s_cut = Q(30, 100)
             tau_sm = arb_min(Q(2, 100), Q(25, 10) * b * b)
@@ -1472,63 +1579,49 @@ def _mod4_worker(task):
                     ok, m = False, m3
                 else:
                     ok2, m2 = certify_strong_induction_slab(a, b, tau_sm, Q(20, 100), s_cut)
-                    ok = ok2
-                    m = arb_min(m1, arb_min(m2, m3)) if ok2 else m2
-        elif band == "4B3a":
-            tau_c = arb(3) * b * b
-            m1 = certify_closed_form_excess(a, b, tau_c)
-            if not (m1 > arb(0)):
-                tau_c = Q(25, 10) * b * b
+                    ok, m = ok2, m2
+                    if ok2:
+                        sv, se = certify_strong_induction_slab.last_split
+                        parts = {"cf": m1, "si": m2, "si_v2": sv, "si_exc": se, "gp": m3}
+        else:
+            if band == "4B3a":
+                factors, tau_b, use_gp, n_t = [(3, 1), (25, 10)], Q(34, 100), True, 80
+            elif band == "4B3b":
+                factors, tau_b, use_gp, n_t = [(3, 1), (22, 10)], Q(36, 100), True, 80
+            else:  # 4C
+                factors, tau_b, use_gp, n_t = [(3, 1), (22, 10)], Q(38, 100), False, 100
+            m1 = None
+            tau_c = None
+            for fn, fd in factors:
+                tau_c = Q(fn, fd) * b * b
                 m1 = certify_closed_form_excess(a, b, tau_c)
+                if m1 > arb(0):
+                    tau_c_used.add(f"{fn}/{fd}")
+                    break
             if not (m1 > arb(0)):
                 ok, m = False, m1
             else:
-                ok2, m2 = certify_bound_012_slab(a, b, tau_c, Q(34, 100), N_t=80)
+                ok2, m2 = certify_bound_012_slab(a, b, tau_c, tau_b, N_t=n_t)
                 if not ok2:
                     ok, m = False, m2
+                elif use_gp:
+                    ok3, m3 = certify_Gp_on_slab(a, b, tau_b, 12)
+                    ok, m = ok3, m3
+                    parts = {"cf": m1, "b012": m2, "gp": m3}
                 else:
-                    ok3, m3 = certify_Gp_on_slab(a, b, Q(34, 100), 12)
-                    ok = ok3
-                    m = arb_min(m1, arb_min(m2, m3)) if ok3 else m3
-        elif band == "4B3b":
-            tau_c = arb(3) * b * b
-            m1 = certify_closed_form_excess(a, b, tau_c)
-            if not (m1 > arb(0)):
-                tau_c = Q(22, 10) * b * b
-                m1 = certify_closed_form_excess(a, b, tau_c)
-            if not (m1 > arb(0)):
-                ok, m = False, m1
-            else:
-                ok2, m2 = certify_bound_012_slab(a, b, tau_c, Q(36, 100), N_t=80)
-                if not ok2:
-                    ok, m = False, m2
-                else:
-                    ok3, m3 = certify_Gp_on_slab(a, b, Q(36, 100), 12)
-                    ok = ok3
-                    m = arb_min(m1, arb_min(m2, m3)) if ok3 else m3
-        else:  # 4C
-            tau_c = arb(3) * b * b
-            m1 = certify_closed_form_excess(a, b, tau_c)
-            if not (m1 > arb(0)):
-                tau_c = Q(22, 10) * b * b
-                m1 = certify_closed_form_excess(a, b, tau_c)
-            if not (m1 > arb(0)):
-                ok, m = False, m1
-            else:
-                ok2, m2 = certify_bound_012_slab(a, b, tau_c, Q(38, 100), N_t=100)
-                ok = ok2
-                m = arb_min(m1, m2) if ok2 else m2
+                    parts = {"cf": m1, "b012": m2}
 
         if ok:
             cnt += 1
-            bm = arb_min(bm, m)
+            for k, v in parts.items():
+                upd(k, v)
         else:
             assert (b - a) > Q(1, 200000), f"Mod 4 ({band}) failed at th={(a+b)/2}: {m}"
             mid = (a + b) / arb(2)
             slabs.append((a, mid))
             slabs.append((mid, b))
 
-    return band, cnt, bm.lower().str(12, radius=False)
+    return band, cnt, {k: v.lower().str(12, radius=False) for k, v in comp.items()}, sorted(tau_c_used)
 
 
 def run_module_4(n_workers):
@@ -1549,29 +1642,46 @@ def run_module_4(n_workers):
             tasks.append((name, xa.numerator, xa.denominator, xb.numerator, xb.denominator))
 
     counts = {name: 0 for name, _, _, _ in band_specs}
-    margins = {name: arb(100) for name, _, _, _ in band_specs}
+    comps = {name: {} for name, _, _, _ in band_specs}
+    tau_c_by_band = {name: set() for name, _, _, _ in band_specs}
     with concurrent.futures.ProcessPoolExecutor(max_workers=n_workers) as ex:
-        for band, cnt, sm in ex.map(_mod4_worker, tasks):
+        for band, cnt, cm, tcu in ex.map(_mod4_worker, tasks):
             counts[band] += cnt
-            margins[band] = arb_min(margins[band], arb(sm))
+            tau_c_by_band[band].update(tcu)
+            for k, v in cm.items():
+                cur = comps[band].get(k)
+                comps[band][k] = arb(v) if cur is None else arb_min(cur, arb(v))
 
+    labels = {
+        "cf": "closed-form excess coeff (gain - loss, per unit tau)",
+        "gq": "global quartic normalised ratio margin (min of gq_v2, gq_exc)",
+        "gq_v2": "4B1 boxes closed by V2/2^(theta-1/2) > min(1, L/2^(theta-1/2)) alone",
+        "gq_exc": "4B1 boxes closed by V2 ratio + quartic excess ratio",
+        "si": "strong-induction normalised ratio margin (min of si_v2, si_exc)",
+        "si_v2": "4B2 boxes closed by V2/2^(theta-1/2) > 1 alone",
+        "si_exc": "4B2 boxes closed by V2 ratio + Jensen excess ratio",
+        "b012": "Bound 2 absolute margin",
+        "gp": "G_p - C_* absolute margin",
+    }
     total_slabs = sum(counts.values())
-    min_all = arb(100)
     for name, _, _, _ in band_specs:
-        min_all = arb_min(min_all, margins[name])
-        print(f"  [MOD {name} PASS] {counts[name]} slabs, min_margin>={margins[name].lower().str(5, radius=False)}")
+        desc = ", ".join(
+            f"{k}>={comps[name][k].lower().str(5, radius=False)}" for k in ("cf", "gq", "gq_v2", "gq_exc", "si", "si_v2", "si_exc", "b012", "gp") if k in comps[name]
+        )
+        extra = f" (tau_c factors used: {sorted(tau_c_by_band[name])})" if tau_c_by_band[name] else ""
+        print(f"  [MOD {name} PASS] {counts[name]} slabs: {desc}{extra}")
     dt = time.time() - t0
-    print(
-        f"[MOD 4 PASS] p in [2.25, 60]: {total_slabs} total slabs, "
-        f"min_margin>={min_all.lower().str(5, radius=False)} ({int(dt)}s)"
-    )
+    print(f"[MOD 4 PASS] p in [2.25, 60]: {total_slabs} total slabs, all component margins > 0 ({int(dt)}s)")
     return {
         "module": 4,
         "theta_interval": ["1/60", "4/9"],
         "slabs_by_band": counts,
-        "margins_by_band": {k: v.lower().str(8, radius=False) for k, v in margins.items()},
+        "component_margin_definitions": labels,
+        "component_margins_by_band": {
+            name: {k: v.lower().str(8, radius=False) for k, v in comps[name].items()} for name in counts
+        },
+        "tau_c_factor_used_by_band": {name: sorted(v) for name, v in tau_c_by_band.items() if v},
         "slabs": total_slabs,
-        "min_margin_lower": min_all.lower().str(8, radius=False),
         "elapsed_s": int(dt),
     }
 

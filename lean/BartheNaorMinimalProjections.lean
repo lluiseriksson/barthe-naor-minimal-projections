@@ -301,6 +301,42 @@ theorem weight_regime_dichotomy
       · exact Or.inr (Or.inr ⟨by omega, by omega, Or.inl ht⟩)
       · exact Or.inr (Or.inr ⟨by omega, by omega, Or.inr ⟨by omega, by omega⟩⟩)
 
+
+/-! ## Section 7: Arithmetic Behind the V2 Polish (E1, E2, E4, and the Global-Quartic Critical Point) -/
+
+/-- E1 (Lemma 3.1(2)): the coefficients of the small-u bound
+    |d_theta phi| <= (1.86 + 0.58) u^2 + (2.84/6) u^4 <= 3 u^2 + u^4/2.
+    Cleared denominators: 186 + 58 <= 300, and 2.84/6 < 0.474 <= 1/2. -/
+theorem e1_small_u_coefficients :
+    186 + 58 ≤ 300 ∧ 284 * 1000 < 474 * 600 ∧ 474 * 2 ≤ 1000 := by
+  decide
+
+/-- E2 (Lemma 3.1(3)): 0.81 + 3.1 t < 1 + 4 t for every rational t = a/b >= 0
+    (multiplied through by 100 b). -/
+theorem e2_dtF_linear_bound (a b : Nat) (hb : 0 < b) :
+    81 * b + 310 * a < 100 * b + 400 * a := by
+  omega
+
+/-- E4 (Lemma 6.2): the tangent-line bound for the Gumbel excess holds for every w >= 0, since
+    (1/2) c p w^2 - (3/4) c (w - 3/(8p)) = (c p / 2) (w - 3/(4p))^2.
+    Multiplying by 32 p / c and writing P = p w gives this integer identity. -/
+theorem e4_gumbel_tangent_identity (P : Int) :
+    16 * (P * P) - 24 * P + 9 = (4 * P - 3) * (4 * P - 3) := by
+  simp only [Int.mul_sub, Int.mul_assoc, Int.mul_comm, Int.mul_left_comm]
+  simp only [← Int.mul_assoc, Int.reduceMul]
+  omega
+
+/-- Global-quartic critical point (Lemma 5.1(2), certificate (C2)): with d^2 = 9 S^2 - 32 A alpha,
+    r = 4 alpha / (3 S + d) is a root of 4 A r^2 - 3 S r + 2 alpha = 0, i.e. a critical point of
+    q(u) = u^2 (alpha - S u + A u^2). Cleared of the denominator (3 S + d)^2. -/
+theorem quartic_critical_point_identity (A S α d : Int) (h : d * d = 9 * S * S - 32 * A * α) :
+    4 * A * ((4 * α) * (4 * α)) - 3 * S * (4 * α) * (3 * S + d)
+      + 2 * α * ((3 * S + d) * (3 * S + d)) = 0 := by
+  have h' : α * (d * d) = α * (9 * S * S - 32 * A * α) := by rw [h]
+  simp only [Int.mul_add, Int.add_mul, Int.mul_sub, Int.mul_assoc, Int.mul_comm, Int.mul_left_comm] at h' ⊢
+  simp only [← Int.mul_assoc, Int.reduceMul] at h' ⊢
+  omega
+
 end BartheNaor
 
 #print axioms BartheNaor.holder_duality_q0
@@ -315,3 +351,7 @@ end BartheNaor
 #print axioms BartheNaor.mod4_subbands_cover
 #print axioms BartheNaor.horizontal_cut_dichotomy
 #print axioms BartheNaor.weight_regime_dichotomy
+#print axioms BartheNaor.e1_small_u_coefficients
+#print axioms BartheNaor.e2_dtF_linear_bound
+#print axioms BartheNaor.e4_gumbel_tangent_identity
+#print axioms BartheNaor.quartic_critical_point_identity

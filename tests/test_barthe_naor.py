@@ -232,3 +232,82 @@ def test_lean_source_hygiene():
     assert "theorem five_modules_cover_open_half" in txt
     assert "theorem ordered_sum_sq_le_29_over_100" in txt
     assert "theorem horizontal_cut_dichotomy" in txt
+
+
+def _dtheta_phi_mp(th, u, dps=40):
+    """d/dtheta of phi(theta, u) = E cos(u Y^theta) / ... via the exact Gamma integral (central difference)."""
+    with mp.workdps(dps):
+        th = mp.mpf(th)
+        u = mp.mpf(u)
+
+        def phi(t):
+            g0 = mp.gamma(1 - t)
+            return mp.quad(lambda y: y ** (-t) * mp.exp(-y) * mp.cos(u * y ** t), [0, 1, 10, mp.inf]) / g0
+
+        h = mp.mpf("1e-12")
+        return (phi(th + h) - phi(th - h)) / (2 * h)
+
+
+def test_E1_theta_lipschitz_quartic_branch():
+    """E1: |d_theta phi(theta, u)| <= min(7 + 2u, 3u^2 + u^4/2) (the corrected quartic small-u branch)."""
+    for th in ["0.02", "0.125", "0.25", "0.4", "0.49"]:
+        for u in ["0.1", "0.5", "1.0", "1.5", "2.0"]:
+            val = abs(_dtheta_phi_mp(th, u))
+            uu = mp.mpf(u)
+            assert val <= min(7 + 2 * uu, 3 * uu ** 2 + uu ** 4 / 2)
+
+
+def test_E2_negative_control_mean_bound():
+    """E2: E[X] = sqrt(sin(pi theta)/(pi theta)) exceeds 0.80 at theta = 50/101 (old claim false) but is <= 0.81."""
+    with mp.workdps(30):
+        th = mp.mpf(50) / 101
+        ex = mp.sqrt(mp.sin(mp.pi * th) / (mp.pi * th))
+        assert ex > mp.mpf("0.80")
+        assert ex < mp.mpf("0.8019") < mp.mpf("0.81")
+        alpha = mp.sqrt(mp.gamma(1 - th) / mp.gamma(1 + th))
+        assert abs(alpha / mp.gamma(1 - th) - ex) < mp.mpf("1e-25")
+
+
+def test_global_quartic_critical_point_negative_control():
+    """For A < 0 the maximiser of q(u) = u^2 (alpha - S u + A u^2) is r_* = 4 alpha / (3S + sqrt(9S^2 - 32 A alpha)),
+    strictly below 2 alpha / (3S); evaluating q only at 2 alpha / (3S) can underestimate the interval maximum."""
+    with mp.workdps(30):
+        alpha, S, A = mp.mpf("0.5"), mp.mpf("1.0"), mp.mpf("-2.0")
+        q = lambda u: u * u * (alpha - S * u + A * u * u)
+        r_star = 4 * alpha / (3 * S + mp.sqrt(9 * S * S - 32 * A * alpha))
+        assert abs(4 * A * r_star ** 2 - 3 * S * r_star + 2 * alpha) < mp.mpf("1e-25")
+        r_old = 2 * alpha / (3 * S)
+        assert r_star < r_old
+        assert q(r_star) > q(r_old) + mp.mpf("1e-3")
+        # On an interval [u_lo, u_hi] containing r_star but not r_old, the old rule saw only endpoints.
+        u_lo, u_hi = r_star / 2, (r_star + r_old) / 2
+        assert max(q(u_lo), q(u_hi)) < q(r_star)
+
+
+def test_certificate_component_margins_positive():
+    """Every Module 4 component margin and every Module 3 small-y branch margin in certificate.json is > 0."""
+    import json
+
+    cert = json.loads((REPO_ROOT / "verify" / "certificate.json").read_text(encoding="utf-8"))
+    assert cert["status"] == "ALL_5_MODULES_PASS"
+    mods = {m["module"]: m for m in cert["modules"]}
+    for band, comps in mods[4]["component_margins_by_band"].items():
+        assert comps, band
+        for name, val in comps.items():
+            assert mp.mpf(val) > 0, (band, name, val)
+    for name, val in mods[3]["small_y_branch2_margin_lower"].items():
+        if val is not None:
+            assert mp.mpf(val) > 0, (name, val)
+    assert mods[3]["small_y_branch2_slabs"]["3C"] > 0  # branch 2 is genuinely used on 3C
+
+
+def test_lean_polish_theorems_present():
+    txt = LEAN_FILE.read_text(encoding="utf-8")
+    for name in [
+        "e1_small_u_coefficients",
+        "e2_dtF_linear_bound",
+        "e4_gumbel_tangent_identity",
+        "quartic_critical_point_identity",
+    ]:
+        assert f"theorem {name}" in txt
+        assert f"#print axioms BartheNaor.{name}" in txt

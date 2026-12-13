@@ -6,6 +6,7 @@
 \usepackage{array}
 \usepackage{microtype}
 \usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{2em}
 
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{proposition}[theorem]{Proposition}
@@ -42,12 +43,12 @@ We prove that the exact dimension-free infimum is
 C_*(q) := \inf_{n \ge 2} \inf_{a \in S^{n-1}} V_q(a)
 = \min\!\left(2^{\frac{1}{2} - \frac{1}{q}},\; \sqrt{\frac{2(1 - 1/q)}{\sin(\pi(1 - 1/q))}}\right),
 \]
-exhibiting a unique exact rational phase transition at $q_0 = 4/3$ (dual exponent $p_0 = 4$, $\theta_0 = 1/4$), where both branches coincide at $2^{-1/4}$. Specifically:
+with the phase transition at $q_0 = 4/3$ (dual exponent $p_0 = 4$, $\theta_0 = 1/4$), where both branches coincide at $2^{-1/4}$. (The crossover value $q_0 = 4/3$ of the two candidate constants was already identified by Barthe and Naor and quantified by K\"{o}nig; what is new here is the global lower bound on both sides of it.) Specifically:
 (i) for every $q \in [1, 4/3]$, $V_q(a) \ge 2^{\frac{1}{2}-\frac{1}{q}}$ for all $n \ge 2$ and all $a \in S^{n-1}$, with equality if and only if $a = (\pm e_i \pm e_j)/\sqrt{2}$ (Szarek's diagonal hyperplane);
 (ii) for every $q \in (4/3, 2)$, $V_q(a) > \sqrt{\frac{2(1 - 1/q)}{\sin(\pi(1 - 1/q))}}$ strictly for every finite $n \ge 2$ and every $a \in S^{n-1}$, while the main diagonal $a^{(n)} = (1,\dots,1)/\sqrt{n}$ attains this bound asymptotically as $n \to \infty$.
-Combined with Barthe and Naor's results for $q \ge 2$, this establishes the complete dimension-free phase diagram for minimal hyperplane projections of $B_q^n$ across all $q \in [1, \infty]$, providing the exact dual counterpart to the maximal-section transition at $p_0 \approx 26.265$ recently resolved by Brazitikos and Eskenazis (2026).
+Combined with Barthe and Naor's results for $q \ge 2$, this establishes the complete dimension-free phase diagram for minimal hyperplane projections of $B_q^n$ across all $q \in [1, \infty]$, in parallel with the maximal-section problem for $B_p^n$, $p > 2$, studied by Oleszkiewicz, Eskenazis, Nayar, and Tkocz, and Brazitikos and Eskenazis (2026).
 
-Our proof combines five structural ingredients: an exact closed-form two-coordinate identity $V_q(a_1, a_2) = (|a_1|^p + |a_2|^p)^{1/p}$; an integrated Nazarov-Podkorytov identity requiring zero tail estimates on the characteristic function $\phi_p$ in the small-weight regime $s_1 \le 1/2$; closed-form Gamma and Gumbel-Logistic excess lemmas plus multi-knot global quartic and strong-induction Jensen bounds in the large-weight regime $s_1 > 1/2$; a Gaussian-cancelled factorization of the Fourier integrand; and a quantitative stability refinement of Szarek's inequality for $p \ge 60$. All finite-range inequalities are rigorously certified by a zero-float FLINT-Arb interval-arithmetic verifier, corroborated independently by 60-digit \texttt{mpmath} checks, adversarial \texttt{pytest} controls, and a self-contained Lean 4.36.0 (\texttt{Init}-only) formalization of the algebraic, combinatorial, and rational-stitching foundations.
+Our proof combines the following ingredients: the elementary two-coordinate formula $V_q(a_1, a_2) = (|a_1|^p + |a_2|^p)^{1/p}$; an integrated Nazarov-Podkorytov identity requiring zero tail estimates on the characteristic function $\phi_p$ in the small-weight regime $s_1 \le 1/2$; closed-form Gamma and Gumbel-Logistic excess lemmas plus multi-knot global quartic and strong-induction Jensen bounds in the large-weight regime $s_1 > 1/2$; a Gaussian-cancelled factorization of the Fourier integrand; and a quantitative stability refinement of Szarek's inequality for $p \ge 60$. All finite-range inequalities are certified by a zero-float FLINT-Arb interval-arithmetic verifier; every certified inequality is stated in the manuscript together with its domain and enclosure method (Propositions~\ref{prop:mod1}, \ref{prop:mod2}, \ref{prop:mod3}, and~\ref{prop:mod4}). Independent 60-digit \texttt{mpmath} spot checks, \texttt{pytest} controls, and a small Lean 4.36.0 (\texttt{Init}-only) formalization of the elementary algebraic and rational-stitching facts complement, but do not replace, the interval certificate.
 \end{abstract}
 
 \section{Introduction and Main Results}
@@ -58,9 +59,9 @@ B_q^n := \left\{x \in \R^n : \sum_{i=1}^n |x_i|^q \le 1\right\}, \qquad 1 \le q 
 \]
 is a central theme in convex geometry and probability. For central hyperplane sections, Ball's celebrated cube slicing theorem~\cite{Ball1986} proved that the maximal $(n-1)$-dimensional section of the cube $B_\infty^n$ is orthogonal to $a^{(2)} = (e_1 + e_2)/\sqrt{2}$, while Meyer and Pajor~\cite{MeyerPajor1988} proved that coordinate hyperplanes extremize central sections across $q \in [1, \infty]$ (maximal for $1 \le q \le 2$, minimal for $q \ge 2$). For $q > 2$, Oleszkiewicz~\cite{Oleszkiewicz2003} showed that $a^{(2)}$ ceases to maximize central sections of $B_q^n$ once $q$ drops below a transcendental threshold $p_0 \approx 26.265$, and Brazitikos and Eskenazis~\cite{BrazitikosEskenazis2026} recently resolved the sharp dimension-free maximal-section problem across the full range.
 
-For orthogonal projections $P_{a^\perp} B_q^n$ onto the hyperplane $a^\perp = \{x \in \R^n : \langle x, a\rangle = 0\}$ ($a \in S^{n-1}$), Cauchy's projection formula relates $\vol_{n-1}(P_{a^\perp} B_q^n)$ to the support function of the polar body. Using probabilistic representations of $\ell_q$-ball projections, Barthe and Naor~\cite{BartheNaor2002} solved the maximal projection problem for all $q \in [1, \infty]$ and the minimal projection problem for all $q \in [2, \infty]$ (showing that coordinate hyperplanes $a = \pm e_i$ minimize the projection volume for $q \ge 2$ and maximize it for $1 \le q \le 2$). For $q = 1$, minimizing $\vol_{n-1}(P_{a^\perp} B_1^n)$ is equivalent to Szarek's sharp $L_1$ Khintchine inequality~\cite{Szarek1976}, which shows that $a^{(2)} = (e_1 + e_2)/\sqrt{2}$ is minimal with normalized volume $1/\sqrt{2}$.
+For orthogonal projections $P_{a^\perp} B_q^n$ onto the hyperplane $a^\perp = \{x \in \R^n : \langle x, a\rangle = 0\}$ ($a \in S^{n-1}$), Cauchy's projection formula relates $\vol_{n-1}(P_{a^\perp} B_q^n)$ to the support function of the polar body. Using probabilistic representations of $\ell_q$-ball projections, Barthe and Naor~\cite{BartheNaor2002} solved the maximal projection problem for all $q \in [1, \infty]$ and the minimal projection problem for all $q \in [2, \infty]$ (showing that coordinate hyperplanes $a = \pm e_i$ minimize the projection volume for $q \ge 2$ and maximize it for $1 \le q \le 2$). For $q = 1$, minimizing $\vol_{n-1}(P_{a^\perp} B_1^n)$ is equivalent to Szarek's sharp $L_1$ Khintchine inequality~\cite{Szarek1976} (see also the short proof of Lata{\l}a and Oleszkiewicz~\cite{LatalaOleszkiewicz1994}), which shows that $a^{(2)} = (e_1 + e_2)/\sqrt{2}$ is minimal with normalized volume $1/\sqrt{2}$. The structure of the problem for $1 < q < 2$ is closely parallel to Haagerup's determination of the optimal Khintchine constants~\cite{Haagerup1981}, where a phase transition between the two-point vector and the Gaussian limit also occurs; the distribution-function method of Nazarov and Podkorytov~\cite{NazarovPodkorytov2000}, devised to simplify Haagerup's argument, and its later refinements for Khinchin-type inequalities (e.g.\ Chasapis, K\"{o}nig, and Tkocz~\cite{ChasapisKonigTkocz2021}) are our main analytic tools.
 
-Barthe and Naor~\cite{BartheNaor2002} explicitly left open the minimal hyperplane projection problem for $1 < q < 2$, observing that $a^{(2)}$ cannot remain minimal for $q$ close to $2$ because the main diagonal $a^{(n)} = (1,\dots,1)/\sqrt{n}$ achieves a strictly smaller asymptotic limit. Indeed, comparing $V_q(a^{(2)}) = 2^{1/2 - 1/q}$ against the Gaussian limit $L(q) = \sqrt{2(1-1/q)/\sin(\pi(1-1/q))}$ via Euler's reflection formula immediately identifies the crossover at $q_0 = 4/3$, and K\"{o}nig~\cite{Konig2024} derived explicit dimension thresholds $n > 5\bigl(\frac{1}{q - 4/3} + \frac{1}{2 - q}\bigr)$ above which $V_q(a^{(n)}) < V_q(a^{(2)})$ for $4/3 < q < 2$. On the lower-bound side, Eskenazis, Nayar, and Tkocz~\cite{EskenazisNayarTkocz2024} achieved the first breakthrough beyond $q = 1$, proving via distributional stability around Szarek's theorem that $a^{(2)}$ remains the global minimizer for $1 \le q \le 1 + 10^{-12}$. However, proving the global dimension-free lower bound across the entire range $q \in (1 + 10^{-12}, 2)$, establishing that $a^{(2)}$ remains globally optimal all the way up to $q_0 = 4/3$, and proving that $L(q)$ is the sharp (and strictly unattained) dimension-free infimum for $q \in (4/3, 2)$ remained open.
+Barthe and Naor~\cite{BartheNaor2002} explicitly left open the minimal hyperplane projection problem for $1 < q < 2$, observing that $a^{(2)}$ cannot remain minimal for $q$ close to $2$ because the main diagonal $a^{(n)} = (1,\dots,1)/\sqrt{n}$ achieves a strictly smaller asymptotic limit. Indeed, comparing $V_q(a^{(2)}) = 2^{1/2 - 1/q}$ against the Gaussian limit $L(q) = \sqrt{2(1-1/q)/\sin(\pi(1-1/q))}$ via Euler's reflection formula immediately identifies the crossover at $q_0 = 4/3$ (this observation is not new), and K\"{o}nig~\cite{Konig2024} derived explicit dimension thresholds $n > 5\bigl(\frac{1}{q - 4/3} + \frac{1}{2 - q}\bigr)$ above which $V_q(a^{(n)}) < V_q(a^{(2)})$ for $4/3 < q < 2$. On the lower-bound side, Eskenazis, Nayar, and Tkocz~\cite{EskenazisNayarTkocz2024} achieved the first breakthrough beyond $q = 1$, proving via distributional stability around Szarek's theorem that $a^{(2)}$ remains the global minimizer for $1 \le q \le 1 + 10^{-12}$. However, proving the global dimension-free lower bound across the entire range $q \in (1 + 10^{-12}, 2)$, establishing that $a^{(2)}$ remains globally optimal all the way up to $q_0 = 4/3$, and proving that $L(q)$ is the sharp (and strictly unattained) dimension-free infimum for $q \in (4/3, 2)$ remained open.
 
 In this paper we completely resolve this problem for every $q \in [1, 2]$. Throughout, we set
 \begin{equation}\label{eq:duality}
@@ -126,14 +127,14 @@ $2 < q \le \infty$ & $1 \le p < 2$ & $1$ (attained, \cite{BartheNaor2002}) & Uni
 \end{table}
 
 \begin{remark}[Contrast with maximal sections and non-monotonicity in $n$]
-Two structural features of Theorem~\ref{thm:main} stand out. First, whereas the maximal-section threshold $p_0 \approx 26.265$ of Oleszkiewicz~\cite{Oleszkiewicz2003} and Brazitikos and Eskenazis~\cite{BrazitikosEskenazis2026} is a transcendental root involving Gamma functions, the minimal-projection threshold is the exact rational number $q_0 = 4/3$ ($p_0 = 4$), arising from $\sin(\pi/4) = 1/\sqrt{2}$ in Euler's reflection formula. Second, the sequence $n \mapsto V_q(a^{(n)})$ is \emph{not} monotone in $n$ near $q_0 = 4/3$, while approaching $L(q)$ from above as $n \to \infty$ (consistent with the sub-Gaussian Edgeworth sign $\kappa_p < 3$). Evaluating the Fourier integral~\eqref{eq:fourier_Vq} to 60 decimal digits in \texttt{verify/hp\_check.py} gives, at $q = 4/3$ ($p = 4$), $V_{4/3}(a^{(2)}) = L(4/3) = 2^{-1/4} \approx 0.840896$ versus $V_{4/3}(a^{(3)}) \approx 0.858237 > 2^{-1/4}$; and at $q = 3/2$ ($p = 3$), $V_{3/2}(a^{(3)}) \approx 0.897970 > V_{3/2}(a^{(2)}) \approx 0.890899 > V_{3/2}(a^{(4)}) \approx 0.888993 > V_{3/2}(a^{(10)}) \approx 0.882255 > L(3/2) \approx 0.877383$.
+We record two features of Theorem~\ref{thm:main}. First, as already observed in~\cite{BartheNaor2002, Konig2024}, whereas the maximal-section threshold $p_0 \approx 26.265$ of Oleszkiewicz~\cite{Oleszkiewicz2003} is a transcendental root involving Gamma functions, the minimal-projection crossover is the rational number $q_0 = 4/3$ ($p_0 = 4$), arising from $\sin(\pi/4) = 1/\sqrt{2}$ in Euler's reflection formula. Second, the sequence $n \mapsto V_q(a^{(n)})$ is \emph{not} monotone in $n$ near $q_0 = 4/3$, while approaching $L(q)$ from above as $n \to \infty$ (consistent with the sub-Gaussian Edgeworth sign $\kappa_p < 3$). Evaluating the Fourier integral~\eqref{eq:fourier_Vq} to 60 decimal digits in \texttt{verify/hp\_check.py} gives, at $q = 4/3$ ($p = 4$), $V_{4/3}(a^{(2)}) = L(4/3) = 2^{-1/4} \approx 0.840896$ versus $V_{4/3}(a^{(3)}) \approx 0.858237 > 2^{-1/4}$; and at $q = 3/2$ ($p = 3$), $V_{3/2}(a^{(3)}) \approx 0.897970 > V_{3/2}(a^{(2)}) \approx 0.890899 > V_{3/2}(a^{(4)}) \approx 0.888993 > V_{3/2}(a^{(10)}) \approx 0.882255 > L(3/2) \approx 0.877383$.
 \end{remark}
 
 \section{Exact Algebraic Identities and Elementary Lower Bounds}
 
-We begin with three exact structural results that hold in closed form across the entire parameter range and organize the subsequent five-module proof.
+We begin with three elementary closed-form facts that organize the subsequent five-module proof.
 
-\begin{theorem}[Exact Two-Coordinate Identity]\label{thm:two_coord}
+\begin{theorem}[Two-Coordinate Identity]\label{thm:two_coord}
 For every $q \in (1, \infty)$ ($p = q/(q-1)$) and every $(a_1, a_2) \in \R^2$,
 \begin{equation}\label{eq:two_coord}
 \Gamma(1 - 1/p)\,\E\bigl|a_1 Z_1 + a_2 Z_2\bigr| = \bigl(|a_1|^p + |a_2|^p\bigr)^{1/p}.
@@ -169,6 +170,10 @@ Applying this with $c = a_1/a_2$ (multiplied by $a_1$) and $c = a_2/a_1$ (multip
 = (a_1^p + a_2^p)^{1/p}. \qedhere
 \]
 \end{proof}
+
+\begin{remark}
+Theorem~\ref{thm:two_coord} is elementary: geometrically, the projection of $B_q^2$ onto the line $\R a$ has length $2\|a\|_p$, and the identity is the corresponding instance of the Barthe-Naor formula. We include the short analytic proof because it fixes the normalization used throughout.
+\end{remark}
 
 \begin{proposition}[Exact Gaussian Limit and Uniqueness of $q_0 = 4/3$]\label{prop:gaussian_limit}
 For every $q \in (1, 2]$ ($\theta = 1/p = 1 - 1/q \in (0, 1/2]$),
@@ -234,7 +239,7 @@ with $m_2(\theta) = \frac{\Gamma(1 + \theta)}{\Gamma(1 - \theta)} \le 1$, $m_4(\
 \begin{equation}\label{eq:lip_phi}
 |\partial_u \phi(\theta, u)| \le \min(1, u),
 \qquad
-|\partial_\theta \phi(\theta, u)| \le \min\!\left(7 + 2u,\; 3u^2 + \frac{u^3}{2}\right).
+|\partial_\theta \phi(\theta, u)| \le \min\!\left(7 + 2u,\; 3u^2 + \frac{u^4}{2}\right).
 \end{equation}
 \item \textbf{Derivative bounds for $\tilde{\phi}(\theta, t)$ near $\theta = 1/2$:}
 For all $\theta \in [4/9, 1/2]$ and $t \ge 0$, $|\partial_\theta \tilde{\phi}(\theta, t)| \le 6 + 3t$. Moreover, for all $\theta \in [50/101, 1/2]$ and $t \ge 0$,
@@ -279,11 +284,12 @@ Thus $|\partial_\theta \phi(\theta, u)| \le 4.45 + 1.37 u < 7 + 2u$ for all $u \
 \[
 |T_1(u)| \le \frac{u^2}{2}\left(1.97\,\Gamma(1 + \theta) + \int_0^1 (-\log y)\,dy + \int_1^\infty y e^{-y}\,dy\right) \le \frac{1.97 + 1 + 2e^{-1}}{2}\,u^2 < 1.86\,u^2.
 \]
-For $T_2(u)$, expand $\sin(u y^\theta) = u y^\theta + r(u y^\theta)$ with $|r(x)| \le x^3/6$. Since $\int_0^\infty (\log y) y^\theta e^{-y}\,dy = \Gamma'(1+\theta) = \Gamma(1+\theta)\psi(1+\theta)$ satisfies $|\Gamma'(1+\theta)| \le \gamma < 0.58$ on $[0, 1/2]$, and $\int_0^\infty |\log y| y^{3\theta} e^{-y}\,dy \le \int_0^1 (-\log y)\,dy + \int_1^\infty y^2 e^{-y}\,dy = 1 + 5e^{-1} < 2.84$, we get
-\[
-|T_2(u)| \le 0.58\,u^2 + \frac{2.84}{6}\,u^3 < 0.58\,u^2 + 0.48\,u^3.
-\]
-Summing gives $|\partial_\theta \phi(\theta, u)| \le 2.44\,u^2 + 0.48\,u^3 < 3u^2 + u^3/2$.
+For $T_2(u)$, expand $\sin(u y^\theta) = u y^\theta + r(u y^\theta)$ with $|r(x)| \le x^3/6$. Since $\int_0^\infty (\log y) y^\theta e^{-y}\,dy = \Gamma'(1+\theta) = \Gamma(1+\theta)\psi(1+\theta)$ satisfies $|\Gamma'(1+\theta)| \le \gamma < 0.58$ on $[0, 1/2]$, and $\int_0^\infty |\log y| y^{3\theta} e^{-y}\,dy \le \int_0^1 (-\log y)\,dy + \int_1^\infty y^2 e^{-y}\,dy = 1 + 5e^{-1} < 2.84$, using $\Gamma(1-\theta) \ge 1$ we get
+\begin{align*}
+|T_2(u)| &\le \frac{u}{\Gamma(1-\theta)}\left(u\,|\Gamma'(1+\theta)| + \frac{u^3}{6}\int_0^\infty |\log y|\,y^{3\theta} e^{-y}\,dy\right) \\
+&\le 0.58\,u^2 + \frac{2.84}{6}\,u^4 < 0.58\,u^2 + 0.474\,u^4.
+\end{align*}
+(The remainder term is quartic in $u$: one factor $u$ comes from the prefactor of $T_2$ and three from $|r(u y^\theta)| \le u^3 y^{3\theta}/6$; for $y \ge 1$ we used $|\log y| \le \sqrt{y}$ and $3\theta \le 3/2$.) Summing gives $|\partial_\theta \phi(\theta, u)| \le 2.44\,u^2 + 0.474\,u^4 < 3u^2 + u^4/2$ for every $u \ge 0$. The verifier uses exactly $\min(7 + 2u_b, 3u_b^2 + u_b^4/2)$ at the right endpoint $u_b$ of each $u$-cell (both branches are increasing in $u$).
 
 (3) Write $\alpha(\theta) := 1/\sigma_p = \sqrt{\Gamma(1-\theta)/\Gamma(1+\theta)}$, $c(\theta) := \alpha'(\theta)/\alpha(\theta) = -\frac{1}{2}(\psi(1-\theta) + \psi(1+\theta))$, $L(y) := \psi(1-\theta) - \log y$, and $K(y) := \log y + c(\theta)$. On $\theta \in [4/9, 1/2]$, we have $\alpha(\theta) \le \sqrt{2} < 1.42$, $|c(\theta)| \le \frac{1}{2}(\gamma + 2\log 2) < 0.99$, and $\Gamma(1-\theta) \ge \Gamma(5/9) > 1.58$. By the chain rule, $\partial_\theta \tilde{\phi}(\theta, t) = (\partial_\theta \phi)(\theta, \alpha t) + c(\theta)\,\alpha t\,(\partial_u \phi)(\theta, \alpha t)$. Using $\int_0^\infty |\log y| e^{-y}\,dy \le 1 + e^{-1} < 1.37$ and $|\partial_u \phi(\theta, u)| \le \E|Z_1| = 1/\Gamma(1-\theta)$, we obtain $|T_2(\alpha t)| \le \frac{1.37}{1.58}\sqrt{2}\,t < 1.23\,t$ and $|c(\theta)\alpha t\,\partial_u\phi(\alpha t)| \le 0.99 \cdot \frac{1.42}{1.58}\,t < 0.89\,t$. Combining with $|T_1(\alpha t)| \le \pi\sqrt{2} < 4.45$ yields $|\partial_\theta \tilde{\phi}(\theta, t)| \le 4.45 + 2.12\,t < 6 + 3t$ on $[4/9, 1/2]$.
 
@@ -291,7 +297,7 @@ On $[50/101, 1/2]$, set $X := \alpha(\theta) Y^\theta$, so $F(\theta, t) = \E[L(
 \[
 \partial_t F(\theta, t) = -\frac{\psi(1-\theta) - \psi(1+\theta)}{2}\,\E[X \sin(tX)] - t\,\E\bigl[X^2 K(Y)\cos(tX)\bigr].
 \]
-Since $\E[X] = \alpha/\Gamma(1-\theta) \le \sqrt{2/\pi} < 0.80$, $|\psi(1-\theta) - \psi(1+\theta)|/2 \le 1$, and $\E[X^2 |K(Y)|] = \frac{\alpha^2}{\Gamma(1-\theta)}\int_0^\infty y^\theta e^{-y}|\log y + c|\,dy \le \frac{2}{\sqrt{\pi}}(1 + 2e^{-1} + 1) < 3.1$, we obtain $|\partial_t F(\theta, t)| \le 0.80 + 3.1 t < 1 + 4t$. Similarly, differentiating $F(\theta, t)$ in $\theta$ yields
+Since $\E[X] = \alpha/\Gamma(1-\theta) = (\Gamma(1-\theta)\Gamma(1+\theta))^{-1/2} = \sqrt{\sin(\pi\theta)/(\pi\theta)}$ is decreasing in $\theta$, on $[\frac{50}{101}, \frac12]$ we have $\E[X] \le \sqrt{\sin(50\pi/101)/(50\pi/101)} < 0.8019 < 0.81$, $|\psi(1-\theta) - \psi(1+\theta)|/2 \le 1$, and $\E[X^2 |K(Y)|] = \frac{\alpha^2}{\Gamma(1-\theta)}\int_0^\infty y^\theta e^{-y}|\log y + c|\,dy \le \frac{2}{\sqrt{\pi}}(1 + 2e^{-1} + 1) < 3.1$, we obtain $|\partial_t F(\theta, t)| \le 0.81 + 3.1 t < 1 + 4t$. Similarly, differentiating $F(\theta, t)$ in $\theta$ yields
 \begin{align*}
 |\partial_\theta F(\theta, t)| &\le \E[L(Y)^2] + \psi_1(1-\theta) + t\,\frac{\alpha}{\Gamma(1-\theta)}\int_0^\infty e^{-y}\bigl|2 L(y)K(y) + K(y)^2 + c'(\theta)\bigr|\,dy \\
 &\quad + t^2\,\frac{\alpha^2}{\Gamma(1-\theta)}\int_0^\infty y^\theta e^{-y} K(y)^2\,dy.
@@ -359,25 +365,28 @@ Consequently, for every $p \in (2, p_{\max}]$ ($p_{\max} \le 2.25$) and every $t
 \begin{equation}\label{eq:near2_ibp}
 \bigl|\tilde{\phi}_p(t) - e^{-t^2/2}\bigr| \le (p - 2)\left(\frac{C_1}{t} + \frac{C_2}{t^2}\right),
 \end{equation}
-where $C_1 := \sup_{p \in [2, p_{\max}]} A_p\bigl(2 + \frac{1}{p-1}\bigr)$ and $C_2 := \sup_{p \in [2, p_{\max}]} \int_0^\infty |\partial_p H_p'(v)|\,dv$. On $[7, \infty)$, $\sigma_p^p \ge 0.45$ implies $\sigma_p^p v^p \ge 22.05$, so $\int_7^\infty |\partial_p H_p'(v)|\,dv < 10^{-5} < 10^{-3}$ (bounded explicitly in \texttt{certify\_ibp\_C1\_C2}).
+where $C_1 := \sup_{p \in [p_{\min}, p_{\max}]} A_p\bigl(2 + \frac{1}{p-1}\bigr)$ (the first term only involves the actual exponent $p$, so the supremum is taken over the range $[p_{\min}, p_{\max}]$ of the module in question) and $C_2 := \sup_{p \in [2, p_{\max}]} \int_0^\infty |\partial_p H_p'(v)|\,dv$. On $[7, \infty)$, $\sigma_p^p \ge 0.45$ implies $\sigma_p^p v^p \ge 22.05$, so $\int_7^\infty |\partial_p H_p'(v)|\,dv < 10^{-5} < 10^{-3}$ (bounded explicitly in \texttt{certify\_ibp\_C1\_C2}).
 
 \begin{proposition}[{Module 1: Near-$2$ Uniform Positivity on $\theta \in [\frac{50}{101}, \frac{1}{2})$}]\label{prop:mod1}
 For all $\theta \in [\frac{50}{101}, \frac{1}{2})$ ($p \in (2, 2.02]$), let $F(\theta, t) := \partial_\theta \tilde{\phi}(\theta, t)$. The zero-float verifier (\texttt{run\_module\_1}) certifies:
 \begin{enumerate}
 \item $C_1 \le 2.4530$ and $C_2 \le 3.9954$ in~\eqref{eq:near2_ibp} on $p \in [2, 2.02]$;
-\item $F(\vartheta, t) / t^4 > 0$ for all $(\vartheta, t) \in [\frac{50}{101}, \frac{1}{2}] \times [0, 1]$ and $F(\vartheta, t) > 0$ for all $(\vartheta, t) \in [\frac{50}{101}, \frac{1}{2}] \times [1, 5]$ (using the exact $56$-term Taylor series with remainder plus Lemma~\ref{lem:phi_props}(3));
+\item $F(\vartheta, t) / t^4 > 0$ for all $(\vartheta, t) \in [\frac{50}{101}, \frac{1}{2}] \times [0, 1]$ and $F(\vartheta, t) > 0$ for all $(\vartheta, t) \in [\frac{50}{101}, \frac{1}{2}] \times [1, 5]$;
 \item Setting $B_{\mathrm{all}} := \max\bigl(\sup_{[\frac{50}{101}, \frac{1}{2}] \times [0, 5]} F(\vartheta, t),\; \frac{101}{25}(\frac{C_1}{5} + \frac{C_2}{25})\bigr)$ and $y_{\mathrm{cut}} := (\frac{1}{2} - \frac{50}{101}) B_{\mathrm{all}} + e^{-25/2}$,
 \[
 \inf_{(\theta, t) \in [\frac{50}{101}, \frac{1}{2}] \times [0, 2.6]} \tilde{\phi}(\theta, t) \ge 0.021614 > 0.013012 \ge y_{\mathrm{cut}};
 \]
 \item The rescaled integral margin satisfies
-\[
-\int_0^{2.6} \frac{\min_\vartheta F(\vartheta, t)}{t^2}\,dt
-- \int_{2.6}^5 \frac{\max_\vartheta F(\vartheta, t)}{t^2}\,dt
+\begin{align*}
+&\min_{\vartheta} \int_0^{1} \frac{F(\vartheta, t)}{t^2}\,dt
++ \min_{\vartheta} \int_1^{2.6} \frac{F(\vartheta, t)}{t^2}\,dt \\
+&\qquad - \max_{\vartheta} \int_{2.6}^5 \frac{F(\vartheta, t)}{t^2}\,dt
 - \frac{101}{25}\left(\frac{C_1}{50} + \frac{C_2}{375}\right)
-\ge 0.061541 > 0.
-\]
+\ge 0.061541 > 0,
+\end{align*}
+with $\min_\vartheta$, $\max_\vartheta$ over $\vartheta \in [\frac{50}{101}, \frac12]$.
 \end{enumerate}
+\emph{Discretization.} All enclosures use uniform grids. On $t \in [0, 1]$: $4$ $\vartheta$-cells $\times$ $10$ $t$-cells, with $F/t^4$ enclosed on each cell by its value at the cell midpoint (exact $56$-term series in $t^2$ with explicit factorial remainder) plus a radius $L_\vartheta\,d_\vartheta + L_t\,d_t$, where $d_\vartheta, d_t$ are the cell half-widths and $L_\vartheta, L_t$ are bounds on $|\partial_\vartheta(F/t^4)|$, $|\partial_t(F/t^4)|$ obtained by summing the absolute values of the termwise derivatives of the series ($22$ terms plus a factorial tail bound). On $t \in [1, 2.6]$ ($32$ cells) and $t \in [2.6, 5]$ ($64$ cells), with $16$ $\vartheta$-cells, $F$ is enclosed by its midpoint value plus $(1 + 4t_b)\,d_t + (32 + 30 t_b + 13 t_b^2)\,d_\vartheta$ from~\eqref{eq:lip_mod1}. On each $\vartheta$-cell, the three integrals in item (4) are bounded by $\sum (\text{cell lower bound of } F/t^4)\,\frac{t_b^3 - t_a^3}{3}$, $\sum (\text{cell lower bound of } F)\,(\frac{1}{t_a} - \frac{1}{t_b})$, and $\sum (\text{cell upper bound of } F)\,(\frac{1}{t_a} - \frac{1}{t_b})$, and the minimum (resp.\ maximum) is then taken over $\vartheta$-cells. Item (3) uses $\tilde\phi(\theta, t) \ge e^{-t_b^2/2} - (\frac12 - \frac{50}{101}) \sup_{\text{cell}} F$ on each cell, valid because $F > 0$ there.
 Consequently, $\tilde{J}_p(y) > 0$ strictly for every $\theta \in [\frac{50}{101}, \frac{1}{2})$ and every $y \in [0, 1)$ (with uniform rescaled margin $\tilde{J}_p(y)/(\frac{1}{2}-\theta) \ge 0.061541$ on $y \in [0, y_{\mathrm{cut}})$ and strict pointwise integrand dominance on $y \in [y_{\mathrm{cut}}, 1)$).
 \end{proposition}
 
@@ -386,7 +395,15 @@ Fix $\theta \in [\frac{50}{101}, \frac{1}{2})$ and write $\delta := \frac{1}{2} 
 
 \emph{Case A ($y \in [y_{\mathrm{cut}}, 1)$):} On $t \in (0, 2.6]$, item (2) gives $\tilde{\phi}(\theta, t) < e^{-t^2/2}$ strictly and item (3) gives $\tilde{\phi}(\theta, t) > 0$, so $|\tilde{\phi}(\theta, t)| = \tilde{\phi}(\theta, t) < e^{-t^2/2}$. On $t \in [2.6, 5]$, item (2) gives $\tilde{\phi}(\theta, t) < e^{-t^2/2}$, while $-\tilde{\phi}(\theta, t) = (e^{-t^2/2} - \tilde{\phi}(\theta, t)) - e^{-t^2/2} < \delta B_{\mathrm{all}} < y_{\mathrm{cut}} \le y$. On $t \ge 5$, $|\tilde{\phi}(\theta, t)| \le e^{-25/2} + \frac{101}{25}\delta(\frac{C_1}{5} + \frac{C_2}{25}) \le y_{\mathrm{cut}} \le y$. Hence $(e^{-t^2/2} - y)_+ - (|\tilde{\phi}(\theta, t)| - y)_+ \ge 0$ for every $t > 0$, and it is strictly positive on the nonempty open interval $\{t \in (0, 2.6) : e^{-t^2/2} > y\}$. Thus $\tilde{J}_p(y) > 0$ strictly (without requiring any uniform margin as $y \to 1$).
 
-\emph{Case B ($y \in [0, y_{\mathrm{cut}})$):} On $t \in (0, 2.6]$, item (3) ensures $e^{-t^2/2} > \tilde{\phi}(\theta, t) > y_{\mathrm{cut}} > y$, so the positive parts drop identically: $(e^{-t^2/2} - y)_+ - (|\tilde{\phi}(\theta, t)| - y)_+ = e^{-t^2/2} - \tilde{\phi}(\theta, t) \ge \delta \min_\vartheta F(\vartheta, t)$. On $t \in [2.6, 5]$, since $\tilde{\phi}(\theta, t) \le e^{-t^2/2}$, if $\tilde{\phi}(\theta, t) \ge 0$ then $(e^{-t^2/2} - y)_+ - (|\tilde{\phi}(\theta, t)| - y)_+ \ge 0$, whereas if $\tilde{\phi}(\theta, t) < 0$ then $(e^{-t^2/2} - y)_+ - (|\tilde{\phi}(\theta, t)| - y)_+ \ge -|\tilde{\phi}(\theta, t)| = \tilde{\phi}(\theta, t) \ge -(e^{-t^2/2} - \tilde{\phi}(\theta, t)) \ge -\delta \max_\vartheta F(\vartheta, t)$. On $t \in [5, \infty)$, the 1-Lipschitz property of $x \mapsto (x - y)_+$ gives $(e^{-t^2/2} - y)_+ - (|\tilde{\phi}(\theta, t)| - y)_+ \ge -|e^{-t^2/2} - \tilde{\phi}(\theta, t)| \ge -\frac{101}{25}\delta(\frac{C_1}{t} + \frac{C_2}{t^2})$. Integrating against $dt/t^2$ over $(0, \infty)$ and dividing by $\delta$ yields $\tilde{J}_p(y)/\delta \ge 0.061541 > 0$ by item (4).
+\emph{Case B ($y \in [0, y_{\mathrm{cut}})$):} On $t \in (0, 2.6]$, item (3) ensures $e^{-t^2/2} > \tilde{\phi}(\theta, t) > y_{\mathrm{cut}} > y$, so the positive parts drop identically: $(e^{-t^2/2} - y)_+ - (|\tilde{\phi}(\theta, t)| - y)_+ = e^{-t^2/2} - \tilde{\phi}(\theta, t) \ge \delta \min_\vartheta F(\vartheta, t)$. On $t \in [2.6, 5]$, since $\tilde{\phi}(\theta, t) \le e^{-t^2/2}$, if $\tilde{\phi}(\theta, t) \ge 0$ then $(e^{-t^2/2} - y)_+ - (|\tilde{\phi}(\theta, t)| - y)_+ \ge 0$, whereas if $\tilde{\phi}(\theta, t) < 0$ then $(e^{-t^2/2} - y)_+ - (|\tilde{\phi}(\theta, t)| - y)_+ \ge -|\tilde{\phi}(\theta, t)| = \tilde{\phi}(\theta, t) \ge -(e^{-t^2/2} - \tilde{\phi}(\theta, t)) \ge -\delta \max_\vartheta F(\vartheta, t)$. On $t \in [5, \infty)$, the 1-Lipschitz property of $x \mapsto (x - y)_+$ gives $(e^{-t^2/2} - y)_+ - (|\tilde{\phi}(\theta, t)| - y)_+ \ge -|e^{-t^2/2} - \tilde{\phi}(\theta, t)| \ge -\frac{101}{25}\delta(\frac{C_1}{t} + \frac{C_2}{t^2})$. Integrating against $dt/t^2$ over $(0, \infty)$: since $F > 0$ on $[\frac{50}{101}, \frac12] \times (0, 5]$, Tonelli's theorem gives
+\[
+\int_0^{2.6} \frac{e^{-t^2/2} - \tilde\phi(\theta, t)}{t^2}\,dt = \int_\theta^{1/2}\!\int_0^{2.6} \frac{F(\vartheta, t)}{t^2}\,dt\,d\vartheta \ge \delta\Bigl(\min_\vartheta \int_0^1 \frac{F}{t^2} + \min_\vartheta \int_1^{2.6} \frac{F}{t^2}\Bigr),
+\]
+and similarly the $[2.6, 5]$ contribution is at least
+\[
+-\int_\theta^{1/2}\!\int_{2.6}^5 F(\vartheta, t)\,t^{-2}\,dt\,d\vartheta \ge -\delta \max_\vartheta \int_{2.6}^5 F(\vartheta, t)\,t^{-2}\,dt
+\]
+(the integrand is $\ge -(e^{-t^2/2} - \tilde\phi)$ in both sign cases). Dividing by $\delta$ yields $\tilde{J}_p(y)/\delta \ge 0.061541 > 0$ by item (4).
 \end{proof}
 
 \begin{proposition}[{Module 2: Direct Positivity on $\theta \in [\frac{4}{9}, \frac{50}{101}]$}]\label{prop:mod2}
@@ -396,6 +413,7 @@ Across $225$ adaptive $\theta$-slabs covering $[\frac{4}{9}, \frac{50}{101}]$ ($
 \item $0 < \tilde{\phi}(\theta, t) < e^{-t^2/2}$ on $[0.70, 1.80]$, and $\min_{t \in [0.70, 1.50]} \tilde{\phi}(\theta, t) > y_{\mathrm{top}}$, where $y_{\mathrm{top}} := \max\bigl(\sup_{t \in [1.80, 7]} |\tilde{\phi}(\theta, t)|,\; e^{-49/2} + (p - 2)(\frac{C_1}{7} + \frac{C_2}{49})\bigr) \ge \sup_{t \ge 1.80} |\tilde{\phi}(\theta, t)|$;
 \item For every $y \in [0, y_{\mathrm{top}}]$, $\tilde{J}_p(y) \ge 7.2754 \times 10^{-5} > 0$.
 \end{enumerate}
+\emph{Discretization.} The $\theta$-range starts from $24$ uniform slabs and is bisected adaptively. The $t$-range $[0.70, 7]$ is split into $192$ cells (width $0.025$ on $[0.70, 4]$, width $0.05$ on $[4, 7]$). On a slab with midpoint $\theta_m$ and half-width $d_\theta$ and a cell with midpoint $t_m$ and width $h$, $\tilde\phi$ is enclosed by $\tilde\phi(\theta_m, t_m) \pm \bigl((|\partial_t\tilde\phi(\theta_m, t_m)| + h/2)\,h/2 + (6 + 3t_b)\,d_\theta\bigr)$ (using $|\partial_t^2\tilde\phi| \le 1$), and $e^{-t^2/2} - \tilde\phi$ by the analogous expansion with second-derivative bound $2$. For item (3), $[0, y_{\mathrm{top}}]$ is split into $N_y = 40$ uniform $y$-cells $[y_a, y_b]$. On each $t$-cell, with $g^{\mathrm{lo}} := e^{-t_b^2/2} \le e^{-t^2/2}$ and $f^{\mathrm{hi}} \ge |\tilde\phi|$ the enclosure bounds, monotonicity of $x \mapsto (x - y)_+$ gives the integrand lower bound $(g^{\mathrm{lo}} - y)_+ - (f^{\mathrm{hi}} - y)_+$, and for fixed $A, B$ the map $y \mapsto (A - y)_+ - (B - y)_+$ is monotone on $\R$ (non-increasing if $A \ge B$, non-decreasing if $A < B$), so its minimum over $[y_a, y_b]$ is attained at $y_a$ or $y_b$; the verifier takes the smaller endpoint value. When both $\tilde\phi > y_b$ and $e^{-t^2/2} > y_b$ on the cell, the integrand equals $e^{-t^2/2} - \tilde\phi$ and its certified lower bound is used instead. The cell contributions are weighted by $\int_{t_a}^{t_b} t^{-2}\,dt = \frac{1}{t_a} - \frac{1}{t_b}$; on $(0, 0.70]$ the integrand is nonnegative by item (1) and $\tilde\phi \ge 1 - t^2/2 > 0$, and on $[7, \infty)$ the tail bound below is subtracted.
 Consequently, $\tilde{J}_p(y) > 0$ strictly for all $\theta \in [\frac{4}{9}, \frac{50}{101}]$ and all $y \in [0, 1)$.
 \end{proposition}
 
@@ -458,24 +476,47 @@ Define the distribution difference directly (avoiding $\infty - \infty$) by
 so that $I_p(1) = 0$ and $I_p'(y) = -y\,\Delta_p(y)$. Note also that for any fixed $A, B \ge 0$, $z \mapsto \min(A, z) - \min(B, z)$ attains its minimum over $[y_a^2, y_b^2]$ at an endpoint $\{y_a^2, y_b^2\}$ (formally verified in Lean as \texttt{min\_diff\_ge\_endpoint\_min}).
 
 \begin{proposition}[{Module 3: Complete Case-1 Certification on $\theta \in [\frac{1}{60}, \frac{4}{9}]$}]\label{prop:mod3}
-Across $283$ adaptive slabs covering $[\frac{1}{60}, \frac{4}{9}]$ (67 in 3A $[\frac{1}{60}, \frac{1}{8}]$ with $T = 14$, $y_{\mathrm{top}} = 0.92$; 44 in 3B $[\frac{1}{8}, \frac{1}{4}]$ with $T = 12$, $y_{\mathrm{top}} = 0.95$; 172 in 3C $[\frac{1}{4}, \frac{4}{9}]$ with $T = 10$, $y_{\mathrm{top}} = 0.95$), \texttt{\_mod3\_worker} certifies on every slab:
+Across $282$ adaptive slabs covering $[\frac{1}{60}, \frac{4}{9}]$ (66 in 3A $[\frac{1}{60}, \frac{1}{8}]$ with $T = 14$, $y_{\mathrm{top}} = 0.95$; 44 in 3B $[\frac{1}{8}, \frac{1}{4}]$ with $T = 14$, $y_{\mathrm{top}} = 0.90$; 172 in 3C $[\frac{1}{4}, \frac{4}{9}]$ with $T = 10$, $y_{\mathrm{top}} = 0.90$), \texttt{\_mod3\_worker} certifies on every slab, for every $\theta$ in the slab:
 \begin{enumerate}
 \item \textbf{Top range $y \in [y_{\mathrm{hi}}, 1)$:} $\Delta_p(y) > 0$ strictly for all $y \in [y_{\mathrm{hi}}, 1)$, hence $I_p(y) > 0$ strictly on $[y_{\mathrm{hi}}, 1)$. Specifically:
   \begin{itemize}
-  \item In 3A ($y_{\mathrm{hi}} = 0.92$), setting $c_{u_1} := \frac{1}{2}\bigl(\frac{m_2}{2} + \sqrt{\frac{m_2^2}{4} - \frac{m_4(1 - y_{\mathrm{top}})}{6}}\bigr)$ and letting $\mu_{\mathrm{sec}} := \int_{[3/2, T] \cap \{|\phi_p| > y_{\mathrm{top}}\}} u^{-2}\,du + T^{-1}$, we certify $\frac{\sqrt{c_{u_1}} - \sqrt{c_*}}{\sqrt{1 - y_{\mathrm{top}}}} - \mu_{\mathrm{sec}} > 0$.
-  \item In 3B and 3C, letting $\mathrm{sec}_{\mathrm{all}} := \max\bigl(\sup_{u \in [3/2, T]} |\phi_p(u)|,\, 2 M_g(\theta)/T\bigr)$ and $y_{\mathrm{hi}} := \min(y_{\mathrm{top}}, \mathrm{sec}_{\mathrm{all}} + 0.01)$, we certify the overlap $y_{\mathrm{top}} - \mathrm{sec}_{\mathrm{all}} \ge 2.2259 \times 10^{-4} > 0$, the bound $\frac{3 m_2^2 - m_4}{24} - \frac{m_2^3}{48}(0.45)^2 > 0$ on $(0, 0.45]$, and $e^{-c_* u^2} > \phi_p(u)$ on every sub-interval of $[0.45, 2.5]$ where $e^{-c_* u^2} > \mathrm{sec}_{\mathrm{all}}$.
+  \item In 3A ($y_{\mathrm{hi}} := y_{\mathrm{top}}$), setting $c_{u_1} := \frac{1}{2}\bigl(\frac{m_2}{2} + \sqrt{\frac{m_2^2}{4} - \frac{m_4(1 - y_{\mathrm{top}})}{6}}\bigr)$ and $\mu_{\mathrm{sec}} := \sum \bigl\{\frac{1}{u_a} - \frac{1}{u_b} : [u_a, u_b] \subset [\frac32, T] \text{ a $u$-cell with } \sup_{\mathrm{cell}}|\phi_p| > y_{\mathrm{top}}\bigr\} + T^{-1}$, we certify
+  (a) $\frac{\sqrt{c_{u_1}} - \sqrt{c_*}}{\sqrt{1 - y_{\mathrm{top}}}} - \mu_{\mathrm{sec}} > 0$;
+  (b) $6 m_2/m_4 > 9/4$;
+  (c) $\phi_p(u) > -y_{\mathrm{top}}$ for all $u \in [0, \frac32]$.
+  \item In 3B and 3C, let $\mathrm{sec}_{\mathrm{all}}$ be the smallest value produced by the following fixed-point iteration, started at $\max\bigl(\sup_{u \in [3/2, T]} |\phi_p(u)|,\, 2 M_g(\theta)/T\bigr)$: if some $u$-cell $[u_a, u_b] \subset [0.44, \frac32]$ with $e^{-c_* u_a^2} \le \mathrm{sec}_{\mathrm{all}}$ has $\sup_{\mathrm{cell}} |\phi_p| > \mathrm{sec}_{\mathrm{all}}$, replace $\mathrm{sec}_{\mathrm{all}}$ by the largest such supremum and repeat. Set $y_{\mathrm{hi}} := \min(y_{\mathrm{top}}, \mathrm{sec}_{\mathrm{all}} + 0.01)$. We certify
+  (a) $y_{\mathrm{top}} - \mathrm{sec}_{\mathrm{all}} \ge 2.2258 \times 10^{-4} > 0$;
+  (b) $\frac{3 m_2^2 - m_4}{24} - \frac{m_2^3}{48}(0.45)^2 > 0$;
+  (c) $e^{-c_* u^2} > \phi_p(u)$ on every $u$-cell of $[0.44, \frac32]$ with $e^{-c_* u_a^2} > \mathrm{sec}_{\mathrm{all}}$;
+  (d) $|\phi_p(u)| \le \mathrm{sec}_{\mathrm{all}}$ on every $u$-cell of $[0.44, \frac32]$ with $e^{-c_* u_a^2} \le \mathrm{sec}_{\mathrm{all}}$, and $\sup_{u \ge 3/2} |\phi_p(u)| \le \mathrm{sec}_{\mathrm{all}}$;
+  (e) $\phi_p(u) > -\mathrm{sec}_{\mathrm{all}}$ for all $u \in [0, \frac32]$.
   \end{itemize}
-\item \textbf{Middle range $y \in [0.10, y_{\mathrm{hi}}]$:} $I_p(y) \ge 1.0078 \times 10^{-5} > 0$, and the mid-band minimum satisfies $m_{\mathrm{mid}} := \min_{y \in [0.40, 0.60]} I_p(y) \ge 2.8302 \times 10^{-3}$.
-\item \textbf{Small-$y$ range $y \in (0, 0.10]$:} Letting $u_1(0.1) > 1$ be a certified lower bound on the first point where $\phi_p(u) \le 0.10$, either $I_p(0) > \frac{1}{200\,u_1(0.1)}$, or (on 3A/3B where $I_p(0) = 0$)
+\item \textbf{Middle range $y \in [0.10, y_{\mathrm{hi}}]$:} $I_p(y) \ge 1.0078 \times 10^{-5} > 0$. Moreover, with the mid band $[A, B] := [\frac25, \min(\frac35, y_{\mathrm{hi}})]$ (certified to be nonempty whenever it is used), we have $m_{\mathrm{mid}} := \inf_{y \in [A, B]} I_p(y) \ge 2.8215 \times 10^{-3}$.
+\item \textbf{Small-$y$ range $y \in (0, 0.10]$:} Letting $u_1(0.1) > 1$ be a certified lower bound on the first point where $\phi_p(u) \le 0.10$, either (branch 1) $I_p(0) > \frac{1}{200\,u_1(0.1)}$, or (branch 2)
 \begin{equation}\label{eq:mod3_smally}
-100\,m_{\mathrm{mid}}\,\log\frac{3}{2} > \frac{1}{4\,u_1(0.1)}.
+100\,m_{\mathrm{mid}}\,\log\frac{B}{A} > \frac{1}{4\,u_1(0.1)}.
 \end{equation}
+Branch 2 uses only $I_p(0) \ge 0$, which holds on every slab (3A, 3B, and 3C) by Lemma~\ref{lem:Ip_identity} and Proposition~\ref{prop:gaussian_limit}; the verifier applies it on any slab where branch 1 is not available. In the certified run, branch 1 is used on $143$ slabs of 3C, and branch 2 on all $66$ slabs of 3A, all $44$ slabs of 3B, and the remaining $29$ slabs of 3C (those adjacent to $\theta = 1/4$, where $I_p(0) \to 0^+$), with $\min\bigl(100\,m_{\mathrm{mid}}\log\frac{B}{A} - \frac{1}{4u_1(0.1)}\bigr) \ge 0.3404,\ 0.0458,\ 0.0090$ in 3A, 3B, 3C respectively.
 \end{enumerate}
 Consequently, $F_p(s) > C_*(q)$ strictly for every $s \in (0, 1/2)$ and every $\theta \in [\frac{1}{60}, \frac{4}{9}]$, while $F_p(1/2) = V_q(a^{(2)}) \ge C_*(q)$.
+
+\emph{Discretization.} The $u$-range $[0.02, T]$ is split into cells of width $0.004$ on $[0.02, 0.60]$, $0.01$ on $[0.60, 2]$, $0.02$ on $[2, 4]$, and $0.05$ on $[4, T]$. On a slab with midpoint $\theta_m$, half-width $d_\theta$, and a cell $[u_a, u_b]$ with midpoint $u_m$, $\phi_p$ is enclosed by $\phi(\theta_m, u_m) \pm \bigl(\min(1, u_b)\,\frac{u_b - u_a}{2} + \min(7 + 2u_b, 3u_b^2 + \frac{u_b^4}{2})\,d_\theta\bigr)$ (Lemma~\ref{lem:phi_props}(2)), with $\phi(\theta_m, u_m)$ evaluated from the power series with an explicit remainder; the checks (c) of 3B/3C use a second-order expansion with $|(e^{-c_* u^2} - \phi_p)''| \le 2$. The middle range is split into $85$ uniform $y$-cells; on each $y$-cell and each $u$-cell the integrand of~\eqref{eq:Ip_def} is bounded below using $(\inf_{\mathrm{cell}} \phi_p^2, e^{-2 c_*^{\mathrm{lo}} u_a^2})$ and the endpoint-minimum property of $z \mapsto \min(A, z) - \min(B, z)$ on $[y_a^2, y_b^2]$; the cell $(0, 0.02]$ contributes nonnegatively (there $\phi_p \ge 1 - u^2/2 > 0.95 > y$), and $[T, \infty)$ is handled by~\eqref{eq:Ip_tailfree}. The quantity $m_{\mathrm{mid}}$ is the minimum of these lower bounds over all $y$-cells meeting $[A, B]$.
 \end{proposition}
 
 \begin{proof}
-\emph{Top range:} In 3A, for any $y \in [y_{\mathrm{top}}, 1)$, the main-lobe crossing $u_1(y)$ where $\phi_p(u_1(y)) = y$ satisfies $1 - y \ge \frac{m_2}{2} u_1^2 - \frac{m_4}{24} u_1^4$, so solving the quadratic yields $u_1(y)^2 \le \frac{1 - y}{c_{u_1}(y)} \le \frac{1 - y}{c_{u_1}(y_{\mathrm{top}})}$, while $e^{-c_* u_G^2} = y$ implies $u_G(y)^2 = \frac{-\log y}{c_*} \ge \frac{1 - y}{c_*}$. Hence $\frac{1}{u_1(y)} - \frac{1}{u_G(y)} \ge \frac{\sqrt{c_{u_1}} - \sqrt{c_*}}{\sqrt{1 - y}} \ge \frac{\sqrt{c_{u_1}} - \sqrt{c_*}}{\sqrt{1 - y_{\mathrm{top}}}} > \mu_{\mathrm{sec}} \ge \int_{[3/2, \infty) \cap \{|\phi_p| > y\}} \frac{du}{u^2}$, proving $\Delta_p(y) > 0$. In 3B and 3C, for every $y \in (\mathrm{sec}_{\mathrm{all}}, 1)$, $|\phi_p(u)| \le \mathrm{sec}_{\mathrm{all}} < y$ for all $u \ge 3/2$ (no secondary crossings), while on $(0, 0.45]$ we have $e^{-c_* u^2} \ge e^{-m_2 u^2/2} \ge 1 - \frac{m_2}{2} u^2 + \frac{m_2^2}{8} u^4 - \frac{m_2^3}{48} u^6 > 1 - \frac{m_2}{2} u^2 + \frac{m_4}{24} u^4 \ge \phi_p(u)$, and on $[0.45, 2.5]$ we certify $e^{-c_* u^2} > \phi_p(u)$ wherever $e^{-c_* u^2} > \mathrm{sec}_{\mathrm{all}}$. Thus $u_1(y) < u_G(y)$ strictly and $\Delta_p(y) = \frac{1}{u_1(y)} - \frac{1}{u_G(y)} > 0$ strictly for all $y \in (\mathrm{sec}_{\mathrm{all}}, 1)$ (note that the overlap $y_{\mathrm{top}} - \mathrm{sec}_{\mathrm{all}} \ge 2.2259 \times 10^{-4}$ guarantees that $[0.10, y_{\mathrm{hi}}]$ overlaps $(\mathrm{sec}_{\mathrm{all}}, 1)$, without claiming any uniform lower bound on $\Delta_p(y)$ as $y \to 1$).
+\emph{Top range, 3A.} By (b), $\phi_p'(u) = -\E[|Z|\sin(u|Z|)] \le -m_2 u + \frac{m_4}{6}u^3 < 0$ for $0 < u^2 < 6m_2/m_4$, so $\phi_p$ is strictly decreasing on $(0, \frac32]$. Fix $y \in [y_{\mathrm{top}}, 1)$ and let $u_1(y) := \inf\{u > 0 : \phi_p(u) \le y\}$, which is finite since $\phi_p(u) \to 0$. For $0 < u < u_1(y)$ we have $y < \phi_p(u) \le 1 - \frac{m_2}{2} u^2 + \frac{m_4}{24} u^4$, i.e.\ $v = u^2$ satisfies $\frac{m_4}{24}v^2 - \frac{m_2}{2}v + (1 - y) > 0$, so $v$ stays below the smaller root of this quadratic (it starts at $0$ and cannot jump over the interval between the roots); hence $u_1(y)^2 \le \frac{1 - y}{c_{u_1}(y)} \le \frac{1 - y}{c_{u_1}(y_{\mathrm{top}})}$, because $c_{u_1}(\cdot)$ is increasing. By (a), $c_{u_1}(y_{\mathrm{top}}) > c_*$, and on 3A $c_* = \frac{\pi}{8} 2^{2\theta}\Gamma(1-\theta)^{-2} \ge \frac{\pi}{8}\Gamma(\frac78)^{-2} > \frac13$, so $u_1(y)^2 < 3(1 - y_{\mathrm{top}}) < \frac94$ and $u_1(y) \in (0, \frac32)$ with $\phi_p(u_1(y)) = y$. By monotonicity and (c), $\{|\phi_p| > y\} \cap (0, \frac32) = (0, u_1(y))$: there is no re-crossing on $(u_1(y), \frac32)$ and no crossing from below. Also $e^{-c_* u_G^2} = y$ gives $u_G(y)^2 = \frac{-\log y}{c_*} \ge \frac{1 - y}{c_*}$. Hence
+\[
+\Delta_p(y) = \frac{1}{u_1(y)} - \frac{1}{u_G(y)} - \int_{[3/2, \infty) \cap \{|\phi_p| > y\}} \frac{du}{u^2} \ge \frac{\sqrt{c_{u_1}} - \sqrt{c_*}}{\sqrt{1 - y_{\mathrm{top}}}} - \mu_{\mathrm{sec}} > 0,
+\]
+where $\mu_{\mathrm{sec}}$ dominates the last integral because $|\phi_p| \le y_{\mathrm{top}} \le y$ on every cell of $[\frac32, T]$ not counted in $\mu_{\mathrm{sec}}$ and $\int_T^\infty u^{-2}\,du = T^{-1}$.
+
+\emph{Top range, 3B and 3C.} Fix $y \in (\mathrm{sec}_{\mathrm{all}}, 1)$ and put $u_G := u_G(y)$, so $e^{-c_* u^2} > y$ exactly on $(0, u_G)$. We claim $|\phi_p(u)| \le y$, with strict inequality at $u = u_G$, for every $u \ge u_G$. For $u \ge \frac32$ this is (d). For $u \in [u_G, \frac32)$: the lower side $\phi_p(u) > -\mathrm{sec}_{\mathrm{all}} > -y$ is (e); for the upper side, if $u \le 0.45$ then, since $c_* \le m_2/2$,
+\[
+e^{-c_* u^2} \ge e^{-m_2 u^2/2} \ge 1 - \frac{m_2}{2} u^2 + \frac{m_2^2}{8} u^4 - \frac{m_2^3}{48} u^6 > 1 - \frac{m_2}{2} u^2 + \frac{m_4}{24} u^4 \ge \phi_p(u)
+\]
+by (b), so $\phi_p(u) < e^{-c_* u^2} \le y$; if $u \ge 0.44$ and $u$ lies in a cell with $e^{-c_* u_a^2} > \mathrm{sec}_{\mathrm{all}}$, then (c) gives $\phi_p(u) < e^{-c_* u^2} \le y$; otherwise (d) gives $\phi_p(u) \le \mathrm{sec}_{\mathrm{all}} < y$. Hence $\{|\phi_p| > y\} \subset (0, u_G)$, and by continuity $|\phi_p| < y < e^{-c_* u^2}$ on a left neighborhood of $u_G$, a set of positive measure on which the integrand of $\Delta_p(y)$ equals $u^{-2}$. Therefore $\Delta_p(y) = \int_0^{u_G} \mathbf{1}_{\{|\phi_p| \le y\}}\,u^{-2}\,du > 0$. By (a), $y_{\mathrm{hi}} > \mathrm{sec}_{\mathrm{all}}$, so this covers $[y_{\mathrm{hi}}, 1)$. (No uniform lower bound on $\Delta_p(y)$ as $y \to 1$ is needed.)
+
+In both cases $I_p(1) = 0$ and $I_p' = -y\Delta_p < 0$ on $[y_{\mathrm{hi}}, 1)$ give $I_p > 0$ there.
 
 \emph{Small-$y$ weighting for all $\alpha > 2$:} For any $y \in (0, 0.10]$ and every $u \in (0, u_1(0.1)]$, $|\phi_p(u)| \ge 0.10 \ge y$, so $\min(\phi_p(u)^2, y^2) = y^2 \ge \min(e^{-2 c_* u^2}, y^2)$. Dropping this nonnegative contribution on $(0, u_1(0.1)]$ and using $\min(\phi_p^2, y^2) - \min(e^{-2 c_* u^2}, y^2) \ge -y^2$ on $(u_1(0.1), \infty)$ in~\eqref{eq:Ip_def} yields
 \[
@@ -485,14 +526,14 @@ If $I_p(0) > \frac{1}{200\,u_1(0.1)}$, then $I_p(y) > 0$ pointwise on $(0, 0.10]
 \[
 \int_0^{0.1} y^{\alpha - 3} I_p(y)\,dy \ge -\frac{1}{2\,u_1(0.1)}\int_0^{0.1} y^{\alpha - 1}\,dy = -\frac{(0.1)^\alpha}{2\alpha\,u_1(0.1)},
 \]
-while on $[0.4, 0.6]$, since $10 y \in [4, 6] > 1$, the map $\alpha \mapsto \alpha (10 y)^{\alpha - 2}$ is strictly increasing on $(2, \infty)$ (with no monotonicity flip at $\alpha = 3$), whence
+(using only $I_p(0) \ge 0$), while on $[A, B] \subset [0.4, 0.6]$, since $10 y \ge 4 > 1$, the map $\alpha \mapsto \alpha (10 y)^{\alpha - 2}$ has derivative $(10y)^{\alpha-2}(1 + \alpha\log(10y)) > 0$, so it is strictly increasing on $(2, \infty)$ with limit $2$ at $\alpha = 2$, whence
 \begin{align*}
-\int_{0.4}^{0.6} y^{\alpha - 3} I_p(y)\,dy
-&\ge m_{\mathrm{mid}}\,\frac{(0.1)^\alpha}{\alpha}\,100\,\alpha\int_{0.4}^{0.6} (10 y)^{\alpha - 2}\,\frac{dy}{y} \\
-&> m_{\mathrm{mid}}\,\frac{(0.1)^\alpha}{\alpha}\,200\int_{0.4}^{0.6}\frac{dy}{y}
-= \frac{2(0.1)^\alpha}{\alpha}\,100\,m_{\mathrm{mid}}\log\frac{3}{2}.
+\int_{A}^{B} y^{\alpha - 3} I_p(y)\,dy
+&\ge m_{\mathrm{mid}}\,\frac{(0.1)^\alpha}{\alpha}\,100\,\alpha\int_{A}^{B} (10 y)^{\alpha - 2}\,\frac{dy}{y} \\
+&> m_{\mathrm{mid}}\,\frac{(0.1)^\alpha}{\alpha}\,200\int_{A}^{B}\frac{dy}{y}
+= \frac{2(0.1)^\alpha}{\alpha}\,100\,m_{\mathrm{mid}}\log\frac{B}{A}.
 \end{align*}
-Combining the two displays with~\eqref{eq:mod3_smally} gives $\int_0^{0.1} y^{\alpha - 3} I_p(y)\,dy + \int_{0.4}^{0.6} y^{\alpha - 3} I_p(y)\,dy > 0$ for all $\alpha > 2$. Since $I_p(y) > 0$ everywhere on $[0.1, 1)$, Lemma~\ref{lem:Ip_identity} gives $F_p(1/\alpha) > C_*(q)$ strictly for all $\alpha > 2$.
+Combining the two displays with~\eqref{eq:mod3_smally} gives $\int_0^{0.1} y^{\alpha - 3} I_p(y)\,dy + \int_{A}^{B} y^{\alpha - 3} I_p(y)\,dy > 0$ for all $\alpha > 2$. Since $I_p(y) > 0$ everywhere on $[0.1, 1)$, Lemma~\ref{lem:Ip_identity} gives $F_p(1/\alpha) > C_*(q)$ strictly for all $\alpha > 2$.
 \end{proof}
 
 \section{Module 4: Large-Weight Case 2 (\texorpdfstring{$s_1 \in (1/2, C_*^2)$, $p \in [2.25, 60]$}{Case 2, p in [2.25, 60]})}
@@ -515,7 +556,7 @@ where for $w \ge 0$, $D := |a_1 |Z_1| - a_2 |Z_2||$, and $S := a_1 |Z_1| + a_2 |
 For every $p > 5/2$ and $a_1, a_2 > 0$, the density $f_D$ of $D = |a_1 |Z_1| - a_2 |Z_2||$ on $[0, \infty)$ satisfies:
 \begin{align}
 f_D(0) &= \frac{2 p\,\Gamma(2 - 3/p)}{\Gamma(1 - 1/p)^2} \frac{(a_1 a_2)^{p - 2}}{(a_1^p + a_2^p)^{2 - 3/p}} =: c_0, \label{eq:fD0}\\
-\sup_{u \ge 0} |f_D''(u)| &\le \frac{2}{(a_1 a_2)^{3/2}}\,\|g_p'\|_{L^2}^2 =: c_2, \label{eq:fD2}
+\sup_{u \ge 0} |f_D''(u)| &\le \frac{2}{(a_1 a_2)^{3/2}}\,\|g_p'\|_{L^2}^2 =: c_2 =: 2\hat{c}_2, \label{eq:fD2}
 \end{align}
 where
 \begin{equation}\label{eq:gp_L2}
@@ -523,10 +564,10 @@ where
 \end{equation}
 Consequently:
 \begin{enumerate}
-\item \textbf{(Local Quartic Bound)} For all $w \ge 0$, $\Phi(w) \ge \frac{c_0}{2} w^2 - \frac{c_2}{12} w^4$ and $\Phi'(w) \ge c_0 w - \frac{c_2}{3} w^3$.
+\item \textbf{(Local Quartic Bound)} For all $w \ge 0$, $\Phi(w) \ge \frac{c_0}{2} w^2 - \frac{c_2}{24} w^4 = \frac{c_0}{2} w^2 - \frac{\hat c_2}{12} w^4$ and $\Phi'(w) \ge c_0 w - \frac{c_2}{6} w^3 = c_0 w - \frac{\hat c_2}{3} w^3$, where $\hat c_2 = \|g_p'\|_{L^2}^2/(a_1a_2)^{3/2}$.
 \item \textbf{(Global Quartic Bound)} For any knots $0 < w_1 < w_2 < \dots < w_M$, any lower bounds $P_k \le \Phi(w_k) + \tilde{\Phi}(w_k)$ and $S_k \le \Phi'(w_k) + \tilde{\Phi}'(w_k)$, and any $\alpha \in (0, c_0/2]$, setting
 \[
-\beta := \max\!\left(0,\; \frac{c_2}{12} - \frac{c_0/2 - \alpha}{w_1^2},\; \max_{1 \le k \le M} \sup_{u \in [1/w_{k+1}, 1/w_k]} \bigl(\alpha u^2 - S_k u^3 + (w_k S_k - P_k) u^4\bigr)\right)
+\beta := \max\!\left(0,\; \frac{\hat c_2}{12} - \frac{c_0/2 - \alpha}{w_1^2},\; \max_{1 \le k \le M} \sup_{u \in [1/w_{k+1}, 1/w_k]} \bigl(\alpha u^2 - S_k u^3 + (w_k S_k - P_k) u^4\bigr)\right)
 \]
 (with $w_{M+1} := \infty$) ensures $\Phi(w) + \tilde{\Phi}(w) \ge \alpha w^2 - \beta w^4$ for all $w \ge 0$.
 \item \textbf{(Moment Plug-In)} Since $\kappa_p < 3$, $\E[W^2] = \tau m_2(\theta)$ and $\E[W^4] \le 3\tau^2 m_2(\theta)^2$, hence
@@ -537,22 +578,28 @@ V_q(a) \ge (s_1^{p/2} + s_2^{p/2})^{1/p} + \frac{\Gamma(1 - \theta)}{2}\bigl(\al
 \end{lemma}
 
 \begin{proof}
-Let $h(u) := \frac{1}{a_1 a_2}\int_{\max(0, -u)}^\infty g_p\bigl(\frac{x+u}{a_1}\bigr) g_p\bigl(\frac{x}{a_2}\bigr)\,dx$ be the density of $a_1 |Z_1| - a_2 |Z_2|$ on $\R$. For $p > 5/2$, $g_p \in C^2([0, \infty))$ with $g_p(0) = 0$ and $g_p' \in L^2(0, \infty)$, so $h \in C^2(\R)$, and the density of $D = |a_1 |Z_1| - a_2 |Z_2||$ on $[0, \infty)$ is $f_D(u) = h(u) + h(-u)$. In particular, $f_D$ extends to an even $C^2$ function on $\R$, so $f_D'(0) = h'(0) - h'(0) = 0$ (even when $a_1 \ne a_2$). Setting $u = 0$ and substituting $t = (a_1^{-p} + a_2^{-p}) x^p$ yields
+Extend $g_p$ by $0$ to $(-\infty, 0]$ and call the extension $G$. For $p > 2$, $G$ is continuous on $\R$ ($g_p(0^+) = 0$), smooth on $\R \setminus \{0\}$, and absolutely continuous with $G' = g_p'\mathbf{1}_{(0,\infty)}$, where $g_p'(u) = \frac{p}{\Gamma(1-1/p)}u^{p-3}\bigl((p-2) - p u^p\bigr)e^{-u^p}$. Note that $g_p$ is \emph{not} $C^1$ (let alone $C^2$) at $0$ when $p < 3$, since $g_p' \sim u^{p-3}$; however, $|g_p'|^2 \sim u^{2p-6}$ is integrable at $0$ exactly when $p > 5/2$, so $G' \in L^2(\R)$ for $p > 5/2$. The density of $a_1 |Z_1| - a_2 |Z_2|$ on $\R$ is the correlation
+\[
+h(u) := \frac{1}{a_1 a_2}\int_{\R} G\Bigl(\frac{x+u}{a_1}\Bigr) G\Bigl(\frac{x}{a_2}\Bigr)\,dx = \frac{1}{a_1 a_2}\int_{\R} G\Bigl(\frac{x}{a_1}\Bigr) G\Bigl(\frac{x-u}{a_2}\Bigr)\,dx .
+\]
+Since $G$ is absolutely continuous with $G' \in L^2$, the difference quotients $\frac{1}{\eta}(G(\cdot + \eta) - G) = \int_0^1 G'(\cdot + r\eta)\,dr$ converge to $G'$ in $L^2(\R)$ as $\eta \to 0$ (Minkowski's integral inequality and continuity of translations in $L^2$); as $G(\cdot/a_2) \in L^2$, we may differentiate under the integral sign once in each representation:
+\begin{align*}
+h'(u) &= \frac{1}{a_1^2 a_2}\int_\R G'\Bigl(\frac{x+u}{a_1}\Bigr) G\Bigl(\frac{x}{a_2}\Bigr)dx
+= \frac{1}{a_1^2 a_2}\int_\R G'\Bigl(\frac{x}{a_1}\Bigr) G\Bigl(\frac{x-u}{a_2}\Bigr)dx, \\
+h''(u) &= -\frac{1}{a_1^2 a_2^2}\int_\R G'\Bigl(\frac{x}{a_1}\Bigr) G'\Bigl(\frac{x-u}{a_2}\Bigr)dx,
+\end{align*}
+the second derivative being obtained by applying the same difference-quotient argument to the factor $G(\frac{x-u}{a_2})$ in the second form of $h'$ (this is the single integration by parts, with no boundary term because $G(0) = 0$). Each expression is continuous in $u$ by continuity of translations in $L^2$, so $h \in C^2(\R)$, and by Cauchy-Schwarz $|h''(u)| \le \frac{1}{a_1^2 a_2^2}\|G'(\cdot/a_1)\|_2\,\|G'(\cdot/a_2)\|_2 = \frac{\|g_p'\|_{L^2}^2}{(a_1a_2)^{3/2}}$. The density of $D = |a_1 |Z_1| - a_2 |Z_2||$ on $[0, \infty)$ is $f_D(u) = h(u) + h(-u)$, which extends to an even $C^2$ function on $\R$; hence $f_D'(0) = 0$ (even when $a_1 \ne a_2$) and $|f_D''| \le 2\|g_p'\|_{L^2}^2/(a_1a_2)^{3/2} = c_2$, proving~\eqref{eq:fD2}. Setting $u = 0$ and substituting $t = (a_1^{-p} + a_2^{-p}) x^p$ yields
 \[
 f_D(0) = \frac{2 p^2}{\Gamma(1 - 1/p)^2 (a_1 a_2)^{p - 1}} \int_0^\infty x^{2p - 4} e^{-(a_1^{-p} + a_2^{-p}) x^p} dx
 = \frac{2 p\,\Gamma(2 - 3/p)}{\Gamma(1 - 1/p)^2}\frac{(a_1 a_2)^{p - 2}}{(a_1^p + a_2^p)^{2 - 3/p}},
 \]
-proving~\eqref{eq:fD0}. Integrating by parts once in $x$ after differentiating twice in $u$ (boundary terms vanish because $g_p(0) = 0$) gives
-\[
-f_D''(u) = -\frac{1}{a_1^2 a_2^2}\int_0^\infty \left[g_p'\!\left(\frac{x + u}{a_1}\right) g_p'\!\left(\frac{x}{a_2}\right) + g_p'\!\left(\frac{x}{a_1}\right) g_p'\!\left(\frac{x + u}{a_2}\right)\right] dx.
-\]
-By Cauchy-Schwarz and rescaling $y_1 = (x+u)/a_1$, $y_2 = x/a_2$, each integral is bounded in absolute value by $\sqrt{a_1 a_2}\,\|g_p'\|_{L^2}^2$, yielding~\eqref{eq:fD2}. Expanding $g_p'(u)^2 = \frac{p^2}{\Gamma(1-1/p)^2} u^{2p-6}((p-2) - p u^p)^2 e^{-2 u^p}$ and substituting $t = 2 u^p$ gives
+proving~\eqref{eq:fD0}. Expanding $g_p'(u)^2 = \frac{p^2}{\Gamma(1-1/p)^2} u^{2p-6}((p-2) - p u^p)^2 e^{-2 u^p}$ and substituting $t = 2 u^p$ gives
 \[
 \|g_p'\|_{L^2}^2 = \frac{p\,2^{5/p - 2}\,\Gamma(2 - 5/p)}{\Gamma(1 - 1/p)^2}\left[(p - 2)^2 - p(p - 2)\left(2 - \frac{5}{p}\right) + \frac{p^2}{4}\left(2 - \frac{5}{p}\right)\left(3 - \frac{5}{p}\right)\right],
 \]
 and the bracket simplifies identically to $\frac{1}{4}(2p^2 - 5p + 1)$ (formally proved in Lean as \texttt{l2\_\allowbreak norm\_\allowbreak polynomial\_\allowbreak identity}), proving~\eqref{eq:gp_L2}.
 
-Since $\Phi(0) = \Phi'(0) = 0$, $\Phi''(u) = f_D(u)$, and $f_D'(0) = 0$, Taylor's theorem gives $f_D(u) \ge c_0 - \frac{c_2}{2} u^2$ for all $u \ge 0$; integrating twice yields (1) (conservatively replacing $c_2/24$ by $c_2/12$ and $c_2/6$ by $c_2/3$). For (2), on $[0, w_1]$ we have $\frac{c_0}{2} w^2 - \frac{c_2}{12} w^4 \ge \alpha w^2 - \beta w^4$ since $w \le w_1$; on $[w_k, w_{k+1}]$, convexity of $\Phi + \tilde{\Phi}$ gives $\Phi(w) + \tilde{\Phi}(w) \ge P_k + S_k (w - w_k)$, so setting $u = 1/w \in [1/w_{k+1}, 1/w_k]$ gives $\alpha w^2 - \beta w^4 \le P_k + S_k(w - w_k)$ whenever $\beta \ge \alpha u^2 - S_k u^3 + (w_k S_k - P_k) u^4$ (whose global maximum over $[u_{\mathrm{lo}}, u_{\mathrm{hi}}]$ is attained at $\{u_{\mathrm{lo}}, u_{\mathrm{hi}}, r_-\}$, where $r_-$ is the unique positive local-maximum root of $q'(u) = u(2\alpha - 3 S_k u + 4(w_k S_k - P_k) u^2) = 0$). Finally, for (3), $\E[W^2] = \tau m_2$ and $\E[W^4] = (\sum_{i=3}^n s_i^2) m_4 + 6\sum_{3 \le i < j \le n} s_i s_j m_2^2 \le 3\tau^2 m_2^2$ since $m_4 < 3 m_2^2$; taking expectations in~\eqref{eq:excess_exact} yields~\eqref{eq:quartic_excess}.
+Since $\Phi(0) = \Phi'(0) = 0$, $\Phi''(u) = f_D(u)$, and $f_D'(0) = 0$, Taylor's theorem gives $f_D(u) \ge c_0 - \frac{c_2}{2} u^2 = c_0 - \hat c_2 u^2$ for all $u \ge 0$; integrating once and twice yields (1). (In all certificates below the constant enters through an upper bound $\hat c_2^{\mathrm{hi}} \ge \hat c_2$.) For (2), on $[0, w_1]$ we have $\frac{c_0}{2} w^2 - \frac{c_2}{12} w^4 \ge \alpha w^2 - \beta w^4$ since $w \le w_1$; on $[w_k, w_{k+1}]$, convexity of $\Phi + \tilde{\Phi}$ gives $\Phi(w) + \tilde{\Phi}(w) \ge P_k + S_k (w - w_k)$, so setting $u = 1/w \in [1/w_{k+1}, 1/w_k]$ gives $\alpha w^2 - \beta w^4 \le P_k + S_k(w - w_k)$ whenever $\beta \ge \alpha u^2 - S_k u^3 + (w_k S_k - P_k) u^4$ (whose global maximum over $[u_{\mathrm{lo}}, u_{\mathrm{hi}}]$ is attained at $\{u_{\mathrm{lo}}, u_{\mathrm{hi}}, r_-\}$, where $r_-$ is the unique positive local-maximum root of $q'(u) = u(2\alpha - 3 S_k u + 4(w_k S_k - P_k) u^2) = 0$). Finally, for (3), $\E[W^2] = \tau m_2$ and $\E[W^4] = (\sum_{i=3}^n s_i^2) m_4 + 6\sum_{3 \le i < j \le n} s_i s_j m_2^2 \le 3\tau^2 m_2^2$ since $m_4 < 3 m_2^2$; taking expectations in~\eqref{eq:excess_exact} yields~\eqref{eq:quartic_excess}.
 \end{proof}
 
 \subsection{Strong-Induction Jensen Excess and Rigorous Incomplete-Gamma Discretization}
@@ -620,33 +667,126 @@ Let $c_{\mathrm{main}} := m_2(\theta)/2$ and define the Gaussian-cancelled ratio
 |\phi_p(\sqrt{s_1}\,t)|\,|\phi_p(\sqrt{s}\,t)|^{(1 - s_1)/s}
 = e^{-c_{\mathrm{main}} t^2}\,R(\sqrt{s_1}\,t)\,R(\sqrt{s}\,t)^{(1 - s_1)/s}.
 \end{equation}
-On every slab in \texttt{certify\_Gp\_on\_slab}, we certify $R(u) \le 1$ (i.e.\ $\phi_p(u) \le e^{-c_{\mathrm{main}} u^2}$) on $(0, 3/2]$ in two steps: (i) on $(0, 0.45]$, $\frac{3 m_2^2 - m_4}{24} - \frac{m_2^3}{48}(0.45)^2 > 0$; (ii) on $[0.44, 1.50]$ partitioned into $106$ intervals of width $h = 1/100$ with midpoints $u_m$, we certify $e^{-c_{\mathrm{main}} u_m^2} - \phi_p(u_m) > (|(e^{-c_{\mathrm{main}} u^2} - \phi_p)'(u_m)| + h)\frac{h}{2} + L_\theta(u_b) d_\theta$, valid because $|(e^{-c_{\mathrm{main}} u^2} - \phi_p)''(u)| \le 2 c_{\mathrm{main}} + m_2 \le 2$. On each time bin $[t_a, t_b] \subset [1/2, T]$ ($T = 10$ in 4A, $T = 12$ in 4B), we take the maximum of the direct product bound and the $R$-factorized bound using the exact closed-form Gaussian antiderivative
+\subsection{Precise statement of the Module 4 certificate}
+
+Fix a $\theta$-slab $[\theta_{\mathrm{lo}}, \theta_{\mathrm{hi}}]$ and write $p_{\mathrm{lo}} := 1/\theta_{\mathrm{hi}}$, $p_{\mathrm{hi}} := 1/\theta_{\mathrm{lo}}$. Quantities carrying a superscript $\mathrm{lo}$ or $\mathrm{hi}$ are certified lower or upper bounds valid for every $\theta$ in the slab, computed in ball arithmetic: $\Gamma^{\mathrm{lo}} \le \Gamma(1-\theta)$, $m_2^{\mathrm{lo}} \le m_2(\theta) \le m_2^{\mathrm{hi}}$, $C_*^{\mathrm{lo}} \le C_*(q) \le C_*^{\mathrm{hi}}$, $c_{\mathrm{main}} := (m_2/2)^{\mathrm{lo}}$, and $R_{\mathrm{ref}} := 2^{\theta_{\mathrm{hi}} - 1/2} \ge 2^{\theta - 1/2}$. In Case 2 we write $s_1 = \frac{1-\tau}{2}(1 + r)$, $s_2 = \frac{1-\tau}{2}(1 - r)$ with $r \in [0, 1)$, and $V_2 := (s_1^{p/2} + s_2^{p/2})^{1/p}$. As in the proof of Theorem~\ref{thm:main}, only vectors with $V_2 < C_*$ need to be treated (if $V_2 \ge C_*$ then $V_q(a) > V_2 \ge C_*$ by~\eqref{eq:excess_exact}).
+
+We use five certified inequalities, (C1) to (C5); each is checked by the indicated function on every slab of the bands where it is used, and its \emph{margin} is the stated quantity, whose minimum over the run is reported in Table~\ref{tab:mod4}.
+
+\smallskip\noindent\textbf{(C1) Closed-form excess on $\tau \in (0, \tau_c]$} (\texttt{certify\_closed\_form\_excess}). Let $r_{\max}$ be a certified number with $(1 - \tau_c)^{p_{\mathrm{hi}}/2}\,\frac{(1+r_{\max})^{p_{\mathrm{lo}}/2} + (1-r_{\max})^{p_{\mathrm{lo}}/2}}{2} > 1$, and put $\pi_{\mathrm{lo}} := \frac{1-\tau_c}{2}\sqrt{1 - r_{\max}^2}$,
+\[
+c_0^{\mathrm{lo}} := \frac{2p\,\Gamma(2 - 3\theta)}{\Gamma(1-\theta)^2}\,(2\pi_{\mathrm{lo}})^{p-2}\,2^{3\theta - 3/2},
+\qquad
+\hat c_2^{\mathrm{hi}} := \frac{\|g_p'\|_{L^2}^2}{\pi_{\mathrm{lo}}^{3/2}},
+\]
+both enclosed over the whole slab (with~\eqref{eq:gp_L2} for $\|g_p'\|_2^2$). The certified inequality is
+\[
+\text{margin}_{\mathrm{cf}} := \underbrace{\frac{\Gamma(1-\theta)}{2}\Bigl(\frac{c_0^{\mathrm{lo}} m_2}{2} - \frac{\hat c_2^{\mathrm{hi}}\,\tau_c\,m_2^2}{4}\Bigr)}_{\text{gain}} - \underbrace{\frac{2^{\theta - 1/2}}{2\sqrt{1 - \tau_c}}}_{\text{loss}} > 0
+\quad \text{for all $\theta$ in the slab.}
+\]
+\emph{Why it suffices.} Let $\tau \in (0, \tau_c]$ and suppose that $V_2 < C_* \le 2^{\theta - 1/2}$. The latter reads $(1-\tau)^{p/2}\frac{(1+r)^{p/2} + (1-r)^{p/2}}{2} < 1$; the left side is increasing in $r$, decreasing in $\tau$, and (for fixed $r$) $k \mapsto \frac{(1+r)^k + (1-r)^k}{2}$ is nondecreasing for $k \ge 1$ (it is log-convex in $k$ and equals $1$ at $k = 0, 1$); hence $r < r_{\max}$ and $a_1 a_2 = \frac{1-\tau}{2}\sqrt{1-r^2} \ge \pi_{\mathrm{lo}}$. Using $a_1^p + a_2^p = V_2^p < 2^{1 - p/2}$ in~\eqref{eq:fD0} gives $c_0 \ge c_0^{\mathrm{lo}}$, and~\eqref{eq:fD2} gives $\hat c_2 \le \hat c_2^{\mathrm{hi}}$. Lemma~\ref{lem:closed_form_excess}(1),(3) with $\Phi + \tilde\Phi \ge \Phi$ and $\tau \le \tau_c$ give excess $\ge \tau\cdot$gain. Since $(1+r)^{p/2} + (1-r)^{p/2} \ge 2$, $V_2 \ge 2^{\theta - 1/2}\sqrt{1-\tau}$, so the deficit is $C_* - V_2 \le 2^{\theta-1/2}(1 - \sqrt{1-\tau}) \le \tau\cdot$loss. Hence $V_q(a) - C_* \ge \tau\,\text{margin}_{\mathrm{cf}} > 0$. The margin is a coefficient per unit of $\tau$ (this is why it does not degenerate as $a \to a^{(2)}$).
+
+\smallskip\noindent\textbf{Box cover in $(\tau, s_1)$.} (C2) and (C3) are checked on a cover of $\{(\tau, s_1): \tau \in [\tau_{\mathrm{lo}}, \tau_{\mathrm{hi}}],\ s_1 \in [\frac12, s_{1,\max}]\}$, $s_{1,\max} := \min((C_*^{\mathrm{hi}})^2, 1 - s_{\mathrm{cut}})$, by boxes $[\tau_a, \tau_b] \times [s_{1a}, s_{1b}]$ (initial uniform $6 \times 6$, resp.\ $6 \times 4$, grid; a failing box is bisected along its longer side down to width $1/2000$). On a box, $s_2 \in [s_{2a}, s_{2b}] := [\max(s_{\mathrm{cut}}, 1 - s_{1b} - \tau_b),\ 1 - s_{1a} - \tau_a]$, boxes with $s_{2b} \le s_{\mathrm{cut}}$ are discarded (they contain no point with $s_2 > s_{\mathrm{cut}}$), $a_i \in [\sqrt{s_{ia}}, \sqrt{s_{ib}}]$, and, since $V_2/2^{\theta - 1/2} = M_{p/2}(2s_1, 2s_2)^{1/2}$ is increasing in $p$ and $s_1$ and decreasing in $\tau$,
+\[
+\varrho^{\mathrm{lo}} := \Bigl(\frac{(2 s_{1a})^{p_{\mathrm{lo}}/2} + (2\max(0, 1 - s_{1a} - \tau_b))^{p_{\mathrm{lo}}/2}}{2}\Bigr)^{\theta_{\mathrm{hi}}} \le \frac{V_2}{2^{\theta - 1/2}} \quad \text{on the box.}
+\]
+A box is accepted either by \emph{V2-dominance}, $\varrho^{\mathrm{lo}} > \varrho_{\mathrm{targ}}$, where $\varrho_{\mathrm{targ}} := \min(1, (L(q)\,2^{1/2 - \theta})^{\mathrm{hi}}) \ge C_*/2^{\theta - 1/2}$ (so $V_2 > C_*$ there and nothing more is needed), or by the excess inequality of (C2)/(C3). Dividing by $R_{\mathrm{ref}} \ge 2^{\theta - 1/2}$ is legitimate because the excess lower bound is positive whenever it is used ($\varrho^{\mathrm{lo}} \le \varrho_{\mathrm{targ}}$ forces it).
+
+\smallskip\noindent\textbf{(C2) Multi-knot global quartic excess} (\texttt{certify\_global\_quartic\_slab}; 4B1 with $[\tau_{\mathrm{lo}}, \tau_{\mathrm{hi}}] = [\frac{2}{100}, \frac{17}{100}]$, $s_{\mathrm{cut}} = \frac{33}{100}$). On each box set
+\[
+c_0^{\mathrm{lo}} := \frac{2p\,\Gamma(2 - 3\theta)}{\Gamma(1-\theta)^2}\frac{(a_{1,\mathrm{lo}} a_{2,\mathrm{lo}})^{p-2}}{\min\bigl((C_*^{\mathrm{hi}})^p,\, s_{1b}^{p/2} + s_{2b}^{p/2}\bigr)^{2 - 3\theta}},
+\qquad
+\hat c_2^{\mathrm{hi}} := \frac{\|g_p'\|_{L^2}^2}{(a_{1,\mathrm{lo}} a_{2,\mathrm{lo}})^{3/2}},
+\]
+which bound $c_0$ from below and $\hat c_2$ from above at every point of the box with $V_2 < C_*$ (by~\eqref{eq:fD0}, \eqref{eq:fD2} and $a_1^p + a_2^p = V_2^p$). With the knots $w_k := a_{1,\mathrm{hi}} u_k$, $u_k \in \{0.22, 0.42, 0.68, 1.02, 1.45, 2.00, 2.75\}$, put
+\[
+P_k := \max\Bigl(a_{1,\mathrm{hi}} \min_{\rho\text{-bins}} \underline{P}_{1,\rho}(u_k),\ \frac{c_0^{\mathrm{lo}}}{2} w_k^2 - \frac{\hat c_2^{\mathrm{hi}}}{12} w_k^4\Bigr),
+\qquad
+S_k := \max\Bigl(\min_{\rho\text{-bins}} \underline{S}_{1,\rho}(u_k),\ c_0^{\mathrm{lo}} w_k - \frac{\hat c_2^{\mathrm{hi}}}{3} w_k^3\Bigr),
+\]
+where $\underline P_{1,\rho}, \underline S_{1,\rho}$ are the double sums of Lemma~\ref{lem:gamma_disc}(2) for $(a_1, a_2) = (1, [\rho_a, \rho_b])$, tabulated once per slab on $N_\rho = 32$ uniform bins of $[\sqrt{s_{\mathrm{cut}}/s_{1,\max}}, 1]$, and the minimum is over the bins meeting $[a_{2,\mathrm{lo}}/a_{1,\mathrm{hi}}, a_{2,\mathrm{hi}}/a_{1,\mathrm{lo}}]$ (Lemma~\ref{lem:gamma_disc}(3)). For $\alpha = f\,c_0^{\mathrm{lo}}/2$ with $f \in \{0.70, 0.55, 0.82, 0.42\}$ (tried in this order), $\beta$ is computed as in Lemma~\ref{lem:closed_form_excess}(2) with $\hat c_2^{\mathrm{hi}}$, the supremum on each $[1/w_{k+1}, 1/w_k]$ being evaluated exactly at the endpoints and at the critical point $r_* = 4\alpha/(3S_k + \sqrt{9S_k^2 - 32(w_kS_k - P_k)\alpha})$ when it lies in the interval (if the discriminant is negative, $q$ is increasing). The certified inequality on an excess-accepted box is
+\[
+\text{margin}_{\mathrm{gq}} := \varrho^{\mathrm{lo}} + \frac{\Gamma^{\mathrm{lo}}}{2R_{\mathrm{ref}}}\min_{\tau \in \{\tau_a, \tau_b\}}\bigl(\alpha\,m_2^{\mathrm{lo}}\,\tau - 3\beta\,(m_2^{\mathrm{hi}})^2\,\tau^2\bigr) - \varrho_{\mathrm{targ}} > 0
+\]
+(the bracket is concave in $\tau$, so its minimum over $[\tau_a, \tau_b]$ is at an endpoint). By~\eqref{eq:quartic_excess}, this gives $V_q(a)/2^{\theta - 1/2} > \varrho_{\mathrm{targ}} \ge C_*/2^{\theta - 1/2}$. On V2-dominance boxes the margin is $\varrho^{\mathrm{lo}} - \varrho_{\mathrm{targ}}$. These margins are \emph{dimensionless ratio margins} (normalized by $2^{\theta - 1/2}$), not differences $V_q - C_*$.
+
+\smallskip\noindent\textbf{(C3) Strong-induction Jensen excess.} This is checked by \texttt{certify\_strong\_induction\_slab} (4B2, with $[\tau_{\mathrm{lo}}, \tau_{\mathrm{hi}}] = [\tau_{\mathrm{sm}}, \frac{20}{100}]$, $s_{\mathrm{cut}} = \frac{30}{100}$, $p \ge 6$, so that $\varrho_{\mathrm{targ}} = 1$). With $w^{\mathrm{lo}} := \sqrt{\tau_a}\,C_*^{\mathrm{lo}}/\Gamma(1 - \theta_{\mathrm{hi}}) \le w_{\mathrm{ind}}(\tau)$ and $\underline P(w^{\mathrm{lo}})$ the double sum of Lemma~\ref{lem:gamma_disc}(2) on the box $[a_{1,\mathrm{lo}}, a_{1,\mathrm{hi}}] \times [a_{2,\mathrm{lo}}, a_{2,\mathrm{hi}}]$, the certified inequality is
+\[
+\text{margin}_{\mathrm{si}} := \varrho^{\mathrm{lo}} + \frac{\Gamma^{\mathrm{lo}}}{2R_{\mathrm{ref}}}\,\underline P(w^{\mathrm{lo}}) - 1 > 0,
+\]
+which by Lemma~\ref{lem:strong_induction} and monotonicity of $\Phi + \tilde\Phi$ gives $V_q(a) > 2^{\theta - 1/2} = C_*$.
+
+\smallskip\noindent\textbf{(C4) Bound 2 on $\tau \in [\tau_c, \tau_b]$} (\texttt{certify\_bound\_012\_slab}; 4B3a, 4B3b, 4C, where $C_* = 2^{\theta - 1/2}$). $[\tau_c, \tau_b]$ is split into $N_t$ uniform cells ($N_t = 80, 80, 100$). On a cell $[\tau_a', \tau_b']$, $s_1 < C_*^2$ forces $r < r_0 := \min(1, 2^{2\theta_{\mathrm{hi}}}/(1 - \tau_b') - 1)$, and $V_2 < C_*$ forces $r < r_1$ with $r_1$ obtained by bisection as in (C1) with $\tau_b'$ in place of $\tau_c$; with $r_{\mathrm{eff}} := \min(r_0, r_1)$ the certified inequality is
+\[
+\text{margin}_{\mathrm{b012}} := \sqrt{\tfrac{1 - \tau_b'}{2}}\;\frac{\sqrt{1 + r_{\mathrm{eff}}} + \sqrt{1 - r_{\mathrm{eff}}}}{2} + \frac{\sqrt{\tau_a'}}{2\sqrt2} - 2^{\theta_{\mathrm{hi}} - 1/2} > 0,
+\]
+which gives~\eqref{eq:B2} $> C_*$ because $\sqrt{1+r} + \sqrt{1-r}$ is decreasing in $r$. This is an absolute margin.
+
+\smallskip\noindent\textbf{(C5) Two-parameter bound $G_p(s_1, s) > C_*$} (\texttt{certify\_Gp\_on\_slab}; parameters $T$, $\tau_{\mathrm{cut}}$, $s_{\max}$ per band below). The claim is $G_p(s_1, s) > C_*$ for all $s_1 \in [\frac12, (C_*^{\mathrm{hi}})^2]$ and $s \in (0, \min(1 - s_1 - \tau_{\mathrm{cut}}, s_{\max})]$; by~\eqref{eq:Gp_def} this yields $V_q(a) > C_*$ whenever $s_2 \le \min(1 - s_1 - \tau_{\mathrm{cut}}, s_{\max})$, i.e.\ whenever $\tau \ge \tau_{\mathrm{cut}}$ and $s_2 \le s_{\max}$. The ingredients are:
+\begin{itemize}
+\item \emph{Tables.} With $u$-cells of width $1/50$ on $[0, T+1]$, $\overline{\phi}_i \ge \sup_{\mathrm{cell}} |\phi_p|$ (midpoint value, first derivative, $|\phi_p''| \le m_2$, and the $\theta$-Lipschitz bound of Lemma~\ref{lem:phi_props}(2)), and for cells in $[0, 4]$ an enclosure $\overline R_i$ of $R(u) = |\phi_p(u)|e^{c_{\mathrm{main}}u^2}$ obtained the same way from $|R''| \le (m_2 + 4c_{\mathrm{main}}u\min(1,u) + 2c_{\mathrm{main}} + 4c_{\mathrm{main}}^2u^2)e^{c_{\mathrm{main}}u^2}$ and capped at $1$ on cells inside $(0, \frac32]$ (by the next item); the $R$-factorized bound below is only used when the relevant $u$-ranges lie in $[0, 4]$. $M_{\sec} := \min(1, \max(\max_{u_a \ge 3/2}\overline\phi_i, 2M_g/T)) \ge \sup_{u \ge 3/2}|\phi_p|$.
+\item \emph{$R \le 1$ on $(0, \frac32]$}, i.e.\ $|\phi_p(u)| \le e^{-c_{\mathrm{main}}u^2}$: on $(0, 0.45]$ by $\frac{3m_2^2 - m_4}{24} - \frac{m_2^3}{48}(0.45)^2 > 0$ (as in Proposition~\ref{prop:mod3}) together with $\phi_p \ge 1 - u^2/2 > 0$; on $[0.44, 1.50]$, on $106$ cells of width $h = \frac1{100}$ with midpoints $u_m$, both $e^{-c_{\mathrm{main}}u_m^2} - \phi_p(u_m) > (|(e^{-c_{\mathrm{main}}u^2} - \phi_p)'(u_m)| + h)\frac h2 + L_\theta(u_b)d_\theta$ and $\phi_p(u_m) > (|\phi_p'(u_m)| + h)\frac h2 + L_\theta(u_b)d_\theta$, where $L_\theta(u) := \min(7 + 2u, 3u^2 + u^4/2)$.
+\item \emph{Integral on $[0, \frac12]$:} $\int_0^{1/2} (1 - e^{-c_{\mathrm{main}}t^2})t^{-2}\,dt$ in closed form (valid since both arguments $\sqrt{s_1}t, \sqrt{s}t \le \frac12$ and $R \le 1$ there).
+\item \emph{Integral on $[\frac12, T]$:} cells of width $0.05$ on $[\frac12, 5]$ and $0.1$ on $[5, T]$. On a box $[s_{1a}, s_{1b}] \times [s_a, s_b]$ and a cell $[t_a, t_b]$, with $\alpha_{\mathrm{lo}} := \max(1 + \tau_{\mathrm{cut}}/s_b, (1 - s_{1b})/s_b) \le (1 - s_1)/s$ and $\alpha_{\mathrm{hi}} := (1 - s_{1a})/s_a$, the integrand lower bound is the larger of the \emph{direct bound} $(1 - \Pi_1\Pi_2)$ and the \emph{$R$-factorized bound} $1 - e^{-c_{\mathrm{main}}t^2}\overline R_1 \overline R_2$, integrated exactly against $t^{-2}dt$ (the Gaussian part via the closed form below). Here $\Pi_1 := \max \overline\phi_i$ and $\overline R_1 := \max \overline R_i$ over the cells meeting $[\sqrt{s_{1a}}t_a, \sqrt{s_{1b}}t_b]$; on boxes with $s_a \ge \frac1{25}$, $\Pi_2 := (\max \overline\phi_i)^{\alpha_{\mathrm{lo}}}$ and $\overline R_2 := (\max\overline R_i)^{\alpha_{\mathrm{lo}}}$ or $(\max\overline R_i)^{\alpha_{\mathrm{hi}}}$ according as $\max\overline R_i \le 1$ or $> 1$, over cells meeting $[\sqrt{s_a}t_a, \sqrt{s_b}t_b]$; on the small-$s$ strip $s_b \le \frac1{25}$ (and its sub-boxes), $\Pi_2 := e^{-c_{\mathrm{main}}(1 - s_{1b})t_a^2}$ if $\sqrt{s_b}t_b \le \frac32$ and $\Pi_2 := \max(e^{-c_{\mathrm{main}}(1 - s_{1b})t_a^2}, M_{\sec}^{\alpha_{\mathrm{lo}}})$ otherwise, while $\overline R_2 := 1$ if $\sqrt{s_b}t_b \le \frac32$ (otherwise only the direct bound is used). The closed form is
 \[
 \int_{t_a}^{t_b} \frac{e^{-c t^2}}{t^2}\,dt
-= \frac{e^{-c t_a^2}}{t_a} - \frac{e^{-c t_b^2}}{t_b} - \sqrt{\pi c}\bigl(\operatorname{erf}(\sqrt{c}\,t_b) - \operatorname{erf}(\sqrt{c}\,t_a)\bigr),
+= \frac{e^{-c t_a^2}}{t_a} - \frac{e^{-c t_b^2}}{t_b} - \sqrt{\pi c}\bigl(\operatorname{erf}(\sqrt{c}\,t_b) - \operatorname{erf}(\sqrt{c}\,t_a)\bigr).
 \]
-together with the tail bound $\int_T^\infty \frac{1 - |\phi_p|\,|\phi_p|^\alpha}{t^2}\,dt \ge \max(0, 1/T - E_{\mathrm{tail}})$. Here, on a box $[a_1, b_1] \times [a_2, b_2]$ with $\alpha_{\mathrm{lo}} = \max(1 + \tau_{\mathrm{cut}}/b_2, (1 - b_1)/b_2)$ and tail supremum $M_2 := \sup_{u \ge \sqrt{a_2} T} |\phi_p(u)|$ (replaced by $\max(e^{-c_{\mathrm{main}}(1-b_1)T^2}, M_{\mathrm{sec}}^{\alpha_{\mathrm{lo}}})$ in the small-$s$ strip $s \le 1/25$), Lemma~\ref{lem:phi_props}(4) gives $E_{\mathrm{tail}} = \min(E_{\mathrm{tail}, A}, E_{\mathrm{tail}, B})$ where
+\item \emph{Tail $[T, \infty)$:} $\int_T^\infty (1 - |\phi_p(\sqrt{s_1}t)||\phi_p(\sqrt s t)|^{(1-s_1)/s})t^{-2}dt \ge \max(0, T^{-1} - E_{\mathrm{tail}})$, where
 \[
-E_{\mathrm{tail}, A} := M_2^{\alpha_{\mathrm{lo}}}\,\min\!\left(\frac{2 M_g}{2\sqrt{a_1} T^2},\; \frac{\|g_p''\|_{L^1}}{3 a_1 T^3}\mathbf{1}_{\theta < 5/16} + \infty\cdot\mathbf{1}_{\theta \ge 5/16}\right),
-\quad
-E_{\mathrm{tail}, B} := \frac{(2 M_g)^2}{3\sqrt{a_1 a_2} T^3}\,M_2^{\alpha_{\mathrm{lo}} - 1}
+E_1 := \min\Bigl(\frac{2M_g}{2\sqrt{s_{1a}}T^2},\ \frac{\|g_p''\|_{L^1}}{3 s_{1a}T^3}\Bigr)
 \]
-(using $E_{\mathrm{tail}, B}$ for $s \ge 1/25$, where $\alpha_{\mathrm{lo}} \ge 1$, via 1-IBP on both factors).
-
-To prevent $\theta$-slab wrapping near Bound 1 in bands 4B1 and 4B2, we normalize by $2^{\theta - 1/2}$:
+(the second entry only when $\theta_{\mathrm{hi}} < 5/16$) bounding $\int_T^\infty |\phi_p(\sqrt{s_1}t)|t^{-2}dt$ via Lemma~\ref{lem:phi_props}(4):
 \[
-\frac{V_2(s_1, s_2)}{2^{\theta - 1/2}} = \left(\frac{(2 s_1)^{p/2} + (2 s_2)^{p/2}}{2}\right)^{1/p} = M_{p/2}(2 s_1, 2 s_2)^{1/2},
+E_{\mathrm{tail}} := \begin{cases}
+\max\bigl(e^{-c_{\mathrm{main}}(1 - s_{1b})T^2},\ M_{\sec}^{\alpha_{\mathrm{lo}}}\bigr)\cdot E_1, & \text{small-$s$ strip},\\[0.5ex]
+\min\Bigl(M_2^{\alpha_{\mathrm{lo}}}\,E_1,\ \dfrac{(2M_g)^2}{3\sqrt{s_{1a}s_a}\,T^3}\,M_2^{\alpha_{\mathrm{lo}} - 1}\Bigr), & s_a \ge \frac{1}{25},
+\end{cases}
 \]
-which is increasing in $p$ (minimized at $p_{\mathrm{lo}} = 1/\theta_{\mathrm{hi}}$), increasing in $s_1 \ge 1/2$ (minimized at $s_{1a}$), and decreasing in $\tau$ (minimized at $\tau_b$, where $s_2 = \max(0, 1 - s_{1a} - \tau_b)$), compared against $\min(1, L(\theta)/2^{\theta - 1/2})$.
-
-Using the horizontal-cut dichotomy (formally verified in Lean as \texttt{horizontal\_cut\_dichotomy}: for $s_1 > 1/2$, either $s_2 \le s_{\mathrm{cut}}$ or $s_2 > s_{\mathrm{cut}}$ with $\tau < 1/2 - s_{\mathrm{cut}}$), \texttt{run\_module\_4} certifies $V_q(a) > C_*(q)$ across $350$ slabs covering $[\frac{1}{60}, \frac{4}{9}]$ with overall minimum margin $\ge 2.8941 \times 10^{-8}$:
-\begin{itemize}
-\item \textbf{4A ($\theta \in [\frac{4}{13}, \frac{4}{9}]$, $p \in [2.25, 3.25]$, 143 slabs, margin $\ge 3.106 \times 10^{-7}$):} $G_p(s_1, s) > L(q)$ everywhere on $[1/2, L^2] \times (0, 1 - s_1]$ ($T = 10$).
-\item \textbf{4B1 ($\theta \in [\frac{1}{6}, \frac{4}{13}]$, $p \in [3.25, 6]$, 120 slabs, margin $\ge 2.894 \times 10^{-8}$):} Horizontal cut $s_{\mathrm{cut}} = 33/100$; $G_p > C_*$ ($T = 12$) for $s_2 \le 33/100$; Closed-Form Excess~\eqref{eq:quartic_excess} on $\tau \in (0, 2/100]$; Multi-Knot Global Quartic Excess on $\tau \in [2/100, 17/100]$ with $s_2 \ge 33/100$, using Lemma~\ref{lem:gamma_disc}(3) with $7$ dimensionless knots $u_k \in \{0.22, 0.42, 0.68, 1.02, 1.45, 2.00, 2.75\}$, $N_\rho = 32$ uniform bins on $[\sqrt{s_{\mathrm{cut}}/s_{1,\max}}, 1]$, and $\alpha/(c_0/2) \in \{0.70, 0.55, 0.82, 0.42\}$.
-\item \textbf{4B2 ($\theta \in [\frac{1}{16}, \frac{1}{6}]$, $p \in [6, 16]$, 49 slabs, margin $\ge 4.331 \times 10^{-7}$):} Horizontal cut $s_{\mathrm{cut}} = 30/100$; $G_p > C_*$ ($T = 12$) for $s_2 \le 30/100$; Closed-Form Excess on $\tau \in (0, \tau_{\mathrm{sm}}]$ with $\tau_{\mathrm{sm}} := \min(2/100, 2.5\,\theta_{\mathrm{hi}}^2)$; Strong-Induction Jensen Excess~\eqref{eq:strong_ind} via Lemma~\ref{lem:gamma_disc}(2) on $\tau \in [\tau_{\mathrm{sm}}, 20/100]$ with $s_2 \ge 30/100$.
-\item \textbf{4B3a ($\theta \in [\frac{1}{20}, \frac{1}{16}]$, $p \in [16, 20]$, 12 slabs, margin $\ge 9.214 \times 10^{-4}$) and 4B3b ($\theta \in [\frac{1}{40}, \frac{1}{20}]$, $p \in [20, 40]$, 16 slabs, margin $\ge 7.197 \times 10^{-4}$):} Closed-Form Excess on $(0, \tau_c]$ ($\tau_c \in \{3\theta_{\mathrm{hi}}^2, 2.5\theta_{\mathrm{hi}}^2\}$ in 4B3a; $\{3\theta_{\mathrm{hi}}^2, 2.2\theta_{\mathrm{hi}}^2\}$ in 4B3b), Bound 0/1/2 on $[\tau_c, \tau_b]$ ($\tau_b = 34/100$ in 4B3a, $36/100$ in 4B3b), and $G_p > C_*$ ($T = 12$) on $\tau > \tau_b$.
-\item \textbf{4C ($\theta \in [\frac{1}{60}, \frac{1}{40}]$, $p \in [40, 60]$, 10 slabs, margin $\ge 3.866 \times 10^{-4}$):} Closed-Form Excess on $(0, \tau_c]$ ($\tau_c \in \{3\theta_{\mathrm{hi}}^2, 2.2\theta_{\mathrm{hi}}^2\}$), Bound 0/1/2 on $[\tau_c, 38/100]$, and Lemma~\ref{lem:var_dist} plus Lemma~\ref{lem:szarek_stab}(3) on $\tau > 38/100$ (where $s_2 = 1 - s_1 - \tau < 12/100$).
+with $M_2 := \min\bigl(\max_{u_a \ge \lfloor 50\sqrt{s_a}T\rfloor/50}\overline\phi_i,\ 2M_g/(\sqrt{s_a}T)\bigr) \ge \sup_{u \ge \sqrt{s_a}T}|\phi_p(u)|$. In the small-$s$ case the first factor bounds $\sup_{t \ge T}|\phi_p(\sqrt s t)|^{(1-s_1)/s}$ directly (it is \emph{not} raised to a further power); in the second case the second entry uses one integration by parts on both factors and $\alpha_{\mathrm{lo}} \ge 1$.
 \end{itemize}
+The certified inequality on each box is
+\[
+\text{margin}_{\mathrm{gp}} := \frac{2}{\pi}\,\Gamma^{\mathrm{lo}}\Bigl(\int_0^{1/2} + \sum_{\text{cells}} + \max(0, T^{-1} - E_{\mathrm{tail}})\Bigr) - C_*^{\mathrm{hi}} > 0,
+\]
+an absolute margin. Boxes start from $6$ strips in $s_1$, each split into the strip $s \in [0, \frac1{25}]$ and $6$ uniform strips of $[\frac1{25}, s_{\mathrm{top}}]$, and are bisected along the longer side down to width $1/2000$.
+
+\begin{proposition}[Module 4 slab certification]\label{prop:mod4}
+\texttt{run\_module\_4} covers $[\frac{1}{60}, \frac49]$ by $345$ adaptive $\theta$-slabs (initial uniform subdivisions $64, 120, 40, 12, 16, 10$ of the six bands, bisected on failure) and certifies on every slab the following combinations, with the minimum margins of Table~\ref{tab:mod4}:
+\begin{itemize}
+\item \textbf{4A} $[\frac{4}{13}, \frac49]$, $p \in [2.25, 3.25]$: (C5) with $T = 10$, $\tau_{\mathrm{cut}} = 0$, $s_{\max} = \infty$.
+\item \textbf{4B1} $[\frac16, \frac{4}{13}]$, $p \in [3.25, 6]$: (C1) with $\tau_c = \frac{2}{100}$; (C5) with $T = 12$, $\tau_{\mathrm{cut}} = 0$, $s_{\max} = s_{\mathrm{cut}} = \frac{33}{100}$; (C2) on $\tau \in [\frac{2}{100}, \frac{17}{100}]$, $s_2 > \frac{33}{100}$.
+\item \textbf{4B2} $[\frac{1}{16}, \frac16]$, $p \in [6, 16]$: (C1) with $\tau_c = \tau_{\mathrm{sm}} := \min(\frac{2}{100}, 2.5\,\theta_{\mathrm{hi}}^2)$; (C5) with $T = 12$, $\tau_{\mathrm{cut}} = 0$, $s_{\max} = s_{\mathrm{cut}} = \frac{30}{100}$; (C3) on $\tau \in [\tau_{\mathrm{sm}}, \frac{20}{100}]$, $s_2 > \frac{30}{100}$.
+\item \textbf{4B3a} $[\frac1{20}, \frac1{16}]$, \textbf{4B3b} $[\frac1{40}, \frac1{20}]$: (C1) with $\tau_c = 3\theta_{\mathrm{hi}}^2$; (C4) on $[\tau_c, \tau_b]$ with $\tau_b = \frac{34}{100}$, resp.\ $\frac{36}{100}$; (C5) with $T = 12$, $\tau_{\mathrm{cut}} = \tau_b$, $s_{\max} = \infty$. (The verifier would fall back to $\tau_c = 2.5\theta_{\mathrm{hi}}^2$, resp.\ $2.2\theta_{\mathrm{hi}}^2$, if (C1) failed at $3\theta_{\mathrm{hi}}^2$; this was not needed on any slab.)
+\item \textbf{4C} $[\frac1{60}, \frac1{40}]$, $p \in [40, 60]$: (C1) with $\tau_c = 3\theta_{\mathrm{hi}}^2$; (C4) on $[\tau_c, \frac{38}{100}]$; and, analytically, Lemma~\ref{lem:var_dist} with Lemma~\ref{lem:szarek_stab}(3) on $\tau > \frac{38}{100}$ (where $s_2 = 1 - s_1 - \tau < \frac{12}{100}$).
+\end{itemize}
+Consequently $V_q(a) > C_*(q)$ for every $\theta \in [\frac1{60}, \frac49]$ and every $a$ in Case 2 (in 4B2 under the strong-induction hypothesis of Lemma~\ref{lem:strong_induction}).
+\end{proposition}
+
+\begin{proof}
+Let $a$ be in Case 2 with $V_2 < C_*$, so $\tau > 0$. In 4A, $s_2 \le 1 - s_1$, so (C5) applies. In 4B1, if $\tau \le \frac{2}{100}$ use (C1); otherwise if $s_2 \le \frac{33}{100}$ use (C5); otherwise $s_2 > \frac{33}{100}$ and $s_1 > \frac12$ force $\tau < \frac12 - \frac{33}{100} = \frac{17}{100}$ (Lean: \texttt{horizontal\_cut\_dichotomy}), so $(\tau, s_1)$ lies in a box of the (C2) cover. 4B2 is identical with (C3), $\frac{30}{100}$, $\frac{20}{100}$. In 4B3a/b, $\tau \in (0, \tau_c]$, $[\tau_c, \tau_b]$, or $(\tau_b, 1)$ is handled by (C1), (C4), (C5) respectively ($\tau > \tau_b$ gives $s_2 < 1 - s_1 - \tau_b$). In 4C, $\tau > \frac{38}{100}$ is covered by Lemma~\ref{lem:szarek_stab}. In each case the cited inequality was shown above to imply $V_q(a) > C_*$.
+\end{proof}
+
+\begin{table}[ht]
+\centering
+\scriptsize
+\caption{Minimum certified margins in Module 4 by band and component. ``cf'' is a per-unit-$\tau$ coefficient, ``gq''/``si'' are dimensionless ratio margins (subscript V2: V2-dominance boxes; exc: excess boxes), ``b012''/``gp'' are absolute margins.}
+\label{tab:mod4}
+\smallskip
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrlllll@{}}
+\toprule
+Band & Slabs & (C1) cf & (C2) gq: V2 / exc & (C3) si: V2 / exc & (C4) b012 & (C5) gp \\
+\midrule
+4A & 138 & $\cdot$ & $\cdot$ & $\cdot$ & $\cdot$ & $1.473 \times 10^{-6}$ \\
+4B1 & 120 & $4.659 \times 10^{-2}$ & $1.343 \times 10^{-4}$ / $2.894 \times 10^{-8}$ & $\cdot$ & $\cdot$ & $1.081 \times 10^{-6}$ \\
+4B2 & 49 & $3.226 \times 10^{-2}$ & $\cdot$ & $1.852 \times 10^{-4}$ / $4.331 \times 10^{-7}$ & $\cdot$ & $5.618 \times 10^{-6}$ \\
+4B3a & 12 & $1.899 \times 10^{-2}$ & $\cdot$ & $\cdot$ & $9.213 \times 10^{-4}$ & $9.456 \times 10^{-3}$ \\
+4B3b & 16 & $3.996 \times 10^{-2}$ & $\cdot$ & $\cdot$ & $7.197 \times 10^{-4}$ & $3.486 \times 10^{-3}$ \\
+4C & 10 & $6.415 \times 10^{-1}$ & $\cdot$ & $\cdot$ & $3.866 \times 10^{-4}$ & $\cdot$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Module 5: Analytic Large-\texorpdfstring{$p$}{p} Tail (\texorpdfstring{$p \ge 60$, $\theta \in (0, 1/60]$}{p >= 60})}\label{sec:mod5}
 
@@ -681,18 +821,19 @@ Integrating $\Phi'(u) = \Prob(D \le u)$ gives $\Phi(w) \ge \frac{1}{2} c_g p w^2
 \[
 \Phi(w) \ge \Phi\!\left(\frac{3}{4p}\right) + \frac{3}{4} c_g\left(w - \frac{3}{4p}\right) \ge \frac{3}{4} c_g\left(w - \frac{3}{8p}\right).
 \]
+(The last bound in fact holds for every $w \ge 0$: $\frac12 c_g p w^2 - \frac34 c_g(w - \frac{3}{8p}) = \frac{c_g p}{2}(w - \frac{3}{4p})^2 \ge 0$.)
 By Szarek's inequality and Cauchy-Schwarz, $w_0 := \E|W| \ge w_c\sqrt{\tau}$ with $w_c := \frac{1}{\sqrt{2}\Gamma(59/60)}$. Meanwhile, the two-coordinate deficit satisfies
 \[
 2^{1/p - 1/2} - (s_1^{p/2} + s_2^{p/2})^{1/p}
 \le 2^{1/p - 1/2}\bigl(1 - \sqrt{1 - \tau}\bigr)
 \le \frac{2^{1/60 - 1/2}}{2\sqrt{1 - 4/3600}}\,\tau =: L_{\mathrm{loss}}\,\tau,
 \]
-since $1 - \sqrt{1-\tau} = \frac{\tau}{1 + \sqrt{1-\tau}} \le \frac{\tau}{2\sqrt{1-\tau}}$. By~\eqref{eq:excess_exact}, Jensen's inequality, and $\Gamma(1-1/p) \ge 1$, the excess is at least $\frac{1}{2}\Phi(w_0)$:
+since $1 - \sqrt{1-\tau} = \frac{\tau}{1 + \sqrt{1-\tau}} \le \frac{\tau}{2\sqrt{1-\tau}}$. By~\eqref{eq:excess_exact}, Jensen's inequality, and $\Gamma(1-1/p) \ge 1$, the excess is at least $\frac{1}{2}\Phi(w_0) \ge \frac12 \Phi(w_c\sqrt\tau)$, since $\Phi$ is nondecreasing and $w_0 \ge w_c\sqrt\tau$. We split according to $w_c\sqrt\tau$ (not $w_0$):
 \begin{itemize}
-\item If $w_0 \le \frac{3}{4p}$, then $\frac{\Phi(w_0)}{2\tau} \ge \frac{c_g w_c^2}{4}\,p \ge 60 \cdot \frac{c_g w_c^2}{4} > 2 L_{\mathrm{loss}}$ (certified in \texttt{run\_module\_5}).
-\item If $w_0 > \frac{3}{4p}$, set $t := p\sqrt{\tau} \in [t_{\mathrm{sw}}, 2]$ where $t_{\mathrm{sw}} := \frac{3}{4 w_c}$. Then $\frac{\Phi(w_0)}{2\tau} \ge \frac{3}{8} c_g p\,\frac{w_c t - 3/8}{t^2}$. Since $\frac{d}{dt}\bigl(\frac{w_c t - 3/8}{t^2}\bigr) = \frac{3/4 - w_c t}{t^3} \le 0$ for $t \ge t_{\mathrm{sw}}$, the minimum over $[t_{\mathrm{sw}}, 2]$ occurs at $t = 2$, and $60 \cdot \frac{3}{8} c_g \min\bigl(\frac{w_c t_{\mathrm{sw}} - 3/8}{t_{\mathrm{sw}}^2}, \frac{2 w_c - 3/8}{4}\bigr) > 2 L_{\mathrm{loss}}$ (certified in \texttt{run\_module\_5}).
+\item If $w_c\sqrt{\tau} \le \frac{3}{4p}$, then $\frac{\Phi(w_c\sqrt\tau)}{2\tau} \ge \frac{c_g w_c^2}{4}\,p \ge 60 \cdot \frac{c_g w_c^2}{4} > 2 L_{\mathrm{loss}}$ (certified in \texttt{run\_module\_5}).
+\item If $w_c\sqrt{\tau} > \frac{3}{4p}$, set $t := p\sqrt{\tau}$; then $t > t_{\mathrm{sw}} := \frac{3}{4 w_c}$ and $t \le 2$ because $\tau \le 4/p^2$, so $t \in (t_{\mathrm{sw}}, 2]$. Then $\frac{\Phi(w_c\sqrt\tau)}{2\tau} \ge \frac{3}{8} c_g\,\frac{w_c\sqrt\tau - 3/(8p)}{\tau} = \frac{3}{8} c_g p\,\frac{w_c t - 3/8}{t^2}$. Since $\frac{d}{dt}\bigl(\frac{w_c t - 3/8}{t^2}\bigr) = \frac{3/4 - w_c t}{t^3} \le 0$ for $t \ge t_{\mathrm{sw}}$, the minimum over $[t_{\mathrm{sw}}, 2]$ occurs at $t = 2$, and $60 \cdot \frac{3}{8} c_g \min\bigl(\frac{w_c t_{\mathrm{sw}} - 3/8}{t_{\mathrm{sw}}^2}, \frac{2 w_c - 3/8}{4}\bigr) > 2 L_{\mathrm{loss}}$ (certified in \texttt{run\_module\_5}).
 \end{itemize}
-In both regimes $\frac{1}{2}\Phi(w_0) > L_{\mathrm{loss}}\,\tau$, proving $V_q(a) > 2^{1/p - 1/2}$ strictly.
+In both regimes $\frac{1}{2}\Phi(w_0) \ge \frac12\Phi(w_c\sqrt\tau) > L_{\mathrm{loss}}\,\tau$, proving $V_q(a) > 2^{1/p - 1/2}$ strictly.
 \end{proof}
 
 \begin{lemma}[{Bound 0/1/2 on $\tau \in [4/p^2, 42/100]$}]\label{lem:mod5_b012}
@@ -760,7 +901,7 @@ We prove by strong induction on the support size $n = |\supp(a)|$ that for every
 \begin{enumerate}
 \item If $\theta \in [\frac{4}{9}, \frac{1}{2})$, Propositions~\ref{prop:mod1} and~\ref{prop:mod2} certify $\tilde{J}_p(y) > 0$ on $[0, 1)$, so~\eqref{eq:Fp_decouple} and~\eqref{eq:Jp_rep} give $V_q(a) > L(q) = C_*(q)$ strictly.
 \item If $\theta \in [\frac{1}{60}, \frac{4}{9}]$ and $s_1 \le 1/2$ (Case 1), at least one coordinate has $s_i < 1/2$ (as $n \ge 3$), so Proposition~\ref{prop:mod3} gives $F_p(s_i) > C_*(q)$ strictly and $V_q(a) \ge \sum s_i F_p(s_i) > C_*(q)$ strictly.
-\item If $\theta \in [\frac{1}{60}, \frac{4}{9}]$ and $s_1 \in (1/2, C_*(q)^2)$ (Case 2), Module 4 certifies $V_q(a) > C_*(q)$ strictly in every sub-band (using the strong-induction hypothesis on $n - 2 < n$ in sub-band 4B2 via Lemma~\ref{lem:strong_induction}, and non-inductive bounds in all other sub-bands).
+\item If $\theta \in [\frac{1}{60}, \frac{4}{9}]$ and $s_1 \in (1/2, C_*(q)^2)$ (Case 2), Proposition~\ref{prop:mod4} gives $V_q(a) > C_*(q)$ strictly in every sub-band (using the strong-induction hypothesis on $n - 2 < n$ in sub-band 4B2 via Lemma~\ref{lem:strong_induction}, and non-inductive bounds in all other sub-bands).
 \item If $\theta \in (0, \frac{1}{60}]$ ($p \ge 60$), Module 5 (Lemmas~\ref{lem:var_dist}, \ref{lem:gumbel}, \ref{lem:mod5_b012}, and~\ref{lem:szarek_stab}) certifies $V_q(a) > 2^{1/p - 1/2} = C_*(q)$ strictly for both Case 1 and Case 2.
 \end{enumerate}
 \end{itemize}
@@ -771,10 +912,10 @@ Finally, for $q \in (4/3, 2)$, Proposition~\ref{prop:gaussian_limit} shows $\lim
 
 To ensure complete transparency and reproducibility of all computer-assisted interval enclosures and algebraic foundations, the verification artifact is publicly available under the MIT License at \url{https://github.com/lluiseriksson/barthe-naor-minimal-projections}, verified continuously by GitHub Actions across five layers:
 \begin{enumerate}
-\item \textbf{Zero-Float FLINT-Arb Verifier (\texttt{verify/}):} The script \texttt{verify\_zero\_float.py} is audited by Python's AST parser to have $(0, 0, 0)$ floating-point literals, \texttt{float()} calls, and floating-point imports (\texttt{math}, \texttt{numpy}, \texttt{scipy}, \texttt{mpmath}). Every real quantity uses exact rationals and directed-rounding ball arithmetic in \texttt{python-flint} (\texttt{flint.arb}, 30-digit precision). Table~\ref{tab:cert} summarizes the certified bounds, and Appendix~\ref{app:map} gives the code map.
-\item \textbf{High-Precision Independent Check (\texttt{verify/hp\_check.py}):} Independent 60-digit \texttt{mpmath} check (\texttt{HP\_ALL\_PASS}) confirming Theorem~\ref{thm:two_coord} to $< 10^{-61}$, Proposition~\ref{prop:gaussian_limit} at $q_0 = 4/3$ to $< 10^{-48}$, equations~\eqref{eq:fD0} and~\eqref{eq:gp_L2} to $< 10^{-59}$, kernel positivity, phase separation at $q \in \{5/4, 4/3, 3/2\}$, and benchmark values (Table~\ref{tab:bench}).
-\item \textbf{Adversarial Test Suite (\texttt{tests/test\_barthe\_naor.py}):} Runs under \texttt{pytest -W error}, including negative controls verifying that $a^{(4)}$ and $a^{(10)}$ strictly beat $a^{(2)}$ at $q = 3/2$, that $V_q(a^{(3)}) > V_q(a^{(2)})$ at $q \in \{4/3, 3/2\}$, that the naive Case 1 bound $F_p(1)$ falls below $C_*(p)$ at $p = 4$, and that the quadratic weight bound $\sum s_i^2 \le 29/100$ is sharp and violated once $s_1 + s_2 > 58/100$.
-\item \textbf{Lean 4.36.0 Formalization (\texttt{lean/}):} Self-contained \texttt{Init}-only file \texttt{BartheNaor\allowbreak Minimal\allowbreak Projections.lean} (zero Mathlib, built with \texttt{-Dwarning\allowbreak AsError=true}, free of \texttt{sorry}, \texttt{admit}, and \texttt{native\_decide}, axioms in $\{\texttt{propext}, \texttt{Quot.sound}\}$) formally checking 12 discrete, algebraic, and rational-stitching foundations: H\"{o}lder duality at $q_0 = 4/3$, strict ordering of all 10 interior rational stitch points in $(0, 1/2)$, the cleared-denominator polynomial identity for $\|g_p'\|_{L^2}^2$ and its positivity for $p \ge 3$, the $f_D(0)$ exponent identity, the universal ordered-weight inequality $\sum_{i=1}^n s_i^2 \le \frac{29}{100}$ for arbitrary finite lists, the endpoint-minimum theorem for $\min(A, z) - \min(B, z)$, zero-gap coverage of $(0, 1/2)$ by all five modules and sub-bands, and the weight-space and horizontal-cut dichotomies. (The real-analytic interval enclosures are certified by Layer 1, not Lean.)
+\item \textbf{Zero-Float FLINT-Arb Verifier (\texttt{verify/}):} The script \texttt{verify\_zero\_float.py} is audited by Python's AST parser to have $(0, 0, 0)$ floating-point literals, \texttt{float()} calls, and floating-point imports (\texttt{math}, \texttt{numpy}, \texttt{scipy}, \texttt{mpmath}). Every real quantity uses exact rationals and directed-rounding ball arithmetic in \texttt{python-flint} (\texttt{flint.arb}, 30 to 35 significant digits). Every certified inequality is stated in Propositions~\ref{prop:mod1}, \ref{prop:mod2}, \ref{prop:mod3}, and~\ref{prop:mod4} (and Lemmas~\ref{lem:gumbel} to~\ref{lem:szarek_stab} for Module 5) together with its domain and enclosure method, so that the implication from certificates to Theorem~\ref{thm:main} can be checked from the manuscript alone. The verifier writes all minimum margins, per Module 4 component and per Module 3 small-$y$ branch, to \texttt{verify/certificate.json}. Table~\ref{tab:cert} summarizes the certified bounds, and Appendix~\ref{app:map} gives the code map.
+\item \textbf{High-Precision Independent Check (\texttt{verify/hp\_check.py}):} Independent 60-digit \texttt{mpmath} spot check (it does not certify anything by itself) (\texttt{HP\_ALL\_PASS}) confirming Theorem~\ref{thm:two_coord} to $< 10^{-61}$, Proposition~\ref{prop:gaussian_limit} at $q_0 = 4/3$ to $< 10^{-48}$, equations~\eqref{eq:fD0} and~\eqref{eq:gp_L2} to $< 10^{-59}$, kernel positivity, phase separation at $q \in \{5/4, 4/3, 3/2\}$, and benchmark values (Table~\ref{tab:bench}).
+\item \textbf{Adversarial Test Suite (\texttt{tests/test\_barthe\_naor.py}):} Runs under \texttt{pytest -W error}, including negative controls verifying that $a^{(4)}$ and $a^{(10)}$ strictly beat $a^{(2)}$ at $q = 3/2$, that $V_q(a^{(3)}) > V_q(a^{(2)})$ at $q \in \{4/3, 3/2\}$, that the naive Case 1 bound $F_p(1)$ falls below $C_*(p)$ at $p = 4$, that the quadratic weight bound $\sum s_i^2 \le 29/100$ is sharp and violated once $s_1 + s_2 > 58/100$, that the corrected bounds of Lemma~\ref{lem:phi_props}(2),(3) hold numerically while the superseded claim $\E[X] < 0.80$ fails at $\theta = 50/101$, that evaluating the quartic of Lemma~\ref{lem:closed_form_excess}(2) at $2\alpha/(3S_k)$ instead of $r_*$ can miss its maximum, and that all margins recorded in \texttt{certificate.json} are positive.
+\item \textbf{Lean 4.36.0 Formalization (\texttt{lean/}):} Self-contained \texttt{Init}-only file \texttt{BartheNaor\allowbreak Minimal\allowbreak Projections.lean} (zero Mathlib, built with \texttt{-Dwarning\allowbreak AsError=true}, free of \texttt{sorry}, \texttt{admit}, and \texttt{native\_decide}, axioms in $\{\texttt{propext}, \texttt{Quot.sound}\}$) formally checking 16 elementary discrete, algebraic, and rational-stitching facts: H\"{o}lder duality at $q_0 = 4/3$, strict ordering of all 10 interior rational stitch points in $(0, 1/2)$, the cleared-denominator polynomial identity for $\|g_p'\|_{L^2}^2$ and its positivity for $p \ge 3$, the $f_D(0)$ exponent identity, the universal ordered-weight inequality $\sum_{i=1}^n s_i^2 \le \frac{29}{100}$ for arbitrary finite lists, the endpoint-minimum theorem for $\min(A, z) - \min(B, z)$, zero-gap coverage of $(0, 1/2)$ by all five modules and sub-bands, the weight-space and horizontal-cut dichotomies, the cleared-denominator constants of Lemma~\ref{lem:phi_props}(2),(3), the tangent identity of Lemma~\ref{lem:gumbel}, and the critical-point identity for $r_*$ in (C2). These are simple facts; the Lean layer does not touch any real-analytic step, which are all certified by Layer 1.
 \item \textbf{Automated Manuscript Build:} Reproducible \LaTeX{} compilation with zero warnings and zero overfull or underfull boxes.
 \end{enumerate}
 
@@ -790,8 +931,8 @@ Mod. & Exact $\theta$-interval ($p$-range) & Certified domain \& method & Certif
 \midrule
 1 & $[\frac{50}{101}, \frac{1}{2})$ ($p \in (2, 2.02]$) & $\tilde{J}_p/(\frac{1}{2}-\theta)$ on $[0, y_{\mathrm{cut}})$; pointwise on $[y_{\mathrm{cut}}, 1)$ & $\ge 6.154 \times 10^{-2}$ (rescaled) \\
 2 & $[\frac{4}{9}, \frac{50}{101}]$ ($p \in [2.02, 2.25]$) & $\tilde{J}_p$ on $[0, y_{\mathrm{top}}]$ (225 slabs); pointwise on $[y_{\mathrm{top}}, 1)$ & $\ge 7.275 \times 10^{-5}$ \\
-3 & $[\frac{1}{60}, \frac{4}{9}]$ ($p \in [2.25, 60]$, $s_1 \le \frac{1}{2}$) & $I_p$ on $[0.1, y_{\mathrm{hi}}]$ (283 slabs) + edge proofs & $\ge 1.007 \times 10^{-5}$ \\
-4 & $[\frac{1}{60}, \frac{4}{9}]$ ($p \in [2.25, 60]$, $s_1 > \frac{1}{2}$) & Six sub-bands 4A through 4C (350 slabs) & $\ge 2.894 \times 10^{-8}$ \\
+3 & $[\frac{1}{60}, \frac{4}{9}]$ ($p \in [2.25, 60]$, $s_1 \le \frac{1}{2}$) & $I_p$ on $[0.1, y_{\mathrm{hi}}]$ (282 slabs) + edge proofs & $\ge 1.007 \times 10^{-5}$ \\
+4 & $[\frac{1}{60}, \frac{4}{9}]$ ($p \in [2.25, 60]$, $s_1 > \frac{1}{2}$) & (C1) to (C5) on six sub-bands (345 slabs) & see Table~\ref{tab:mod4} \\
 5 & $(0, \frac{1}{60}]$ ($p \in [60, \infty)$) & Gumbel, B0/1/2, Szarek, $G_\infty$ & $\mathrm{gap} = 0.0311 > 0.0296$ \\
 \bottomrule
 \end{tabular}
@@ -838,20 +979,21 @@ Lemma~\ref{lem:phi_props}(4) ($M_g$, $\|g_p''\|_1$) & \texttt{two\_Mg\_upper}, \
 Eq.~\eqref{eq:near2_ibp} ($C_1, C_2$) & \texttt{certify\_ibp\_C1\_C2} & Near-$2$ IBP tail constants on $[2, 2.25]$ \\
 Proposition~\ref{prop:mod1} (Module 1) & \texttt{run\_module\_1} & $F/t^4 > 0$, $y_{\mathrm{cut}}$, rescaled margin \\
 Proposition~\ref{prop:mod2} (Module 2) & \texttt{run\_module\_2} & 225 slabs, Taylor + $\tilde{J}_p \ge 7.275 \times 10^{-5}$ \\
-Proposition~\ref{prop:mod3} (Module 3) & \texttt{\_mod3\_worker}, \texttt{run\_module\_3} & 283 slabs, $I_p$, top overlap, eq.~\eqref{eq:mod3_smally} \\
-Lemma~\ref{lem:closed_form_excess} (Local/Global GQ) & \texttt{certify\_closed\_form\_excess}, & Closed-form $(0, \tau_{\mathrm{sm}}]$ and 7-knot \\
+Proposition~\ref{prop:mod3} (Module 3) & \texttt{\_mod3\_worker}, \texttt{run\_module\_3} & 282 slabs, $I_p$, top range (a)-(e), eq.~\eqref{eq:mod3_smally} \\
+(C1), (C2) & \texttt{certify\_closed\_form\_excess}, & Closed-form $(0, \tau_c]$ and 7-knot \\
 & \texttt{certify\_global\_quartic\_slab} & $\rho$-table quartic excess (4B1) \\
-Lemmas~\ref{lem:strong_induction},~\ref{lem:gamma_disc} & \texttt{precompute\_v\_quad}, \texttt{eval\_Phi\_and\_slope\_lo}, & Incomplete-Gamma $y=1$ split, integer \\
+(C3), Lemma~\ref{lem:gamma_disc} & \texttt{precompute\_v\_quad}, \texttt{eval\_Phi\_and\_slope\_lo}, & Incomplete-Gamma $y=1$ split, integer \\
 & \texttt{certify\_strong\_induction\_slab} & kernel, strong-induction Jensen (4B2) \\
-Eq.~\eqref{eq:Gp_def},~\eqref{eq:R_factor} ($G_p$, $R$-factor) & \texttt{certify\_Gp\_on\_slab} & $R \le 1$, Gaussian integral, $E_{\mathrm{tail}}$ \\
-Module 4 orchestration & \texttt{\_mod4\_worker}, \texttt{run\_module\_4} & 350 slabs across 4A through 4C \\
+(C4) & \texttt{certify\_bound\_012\_slab} & Bound 2 on $[\tau_c, \tau_b]$ \\
+(C5), eq.~\eqref{eq:Gp_def},~\eqref{eq:R_factor} & \texttt{certify\_Gp\_on\_slab} & $|\phi_p| \le e^{-c u^2}$, Gaussian integral, $E_{\mathrm{tail}}$ \\
+Proposition~\ref{prop:mod4} & \texttt{\_mod4\_worker}, \texttt{run\_module\_4} & 345 slabs, per-component margins \\
 Lemmas~\ref{lem:var_dist} to~\ref{lem:szarek_stab} & \texttt{run\_module\_5} & Gumbel, B0/1/2, $c_{\mathrm{lin}}$, $G_\infty$ ($p \ge 60, 40$) \\
 Algebraic \& stitching lemmas & \texttt{BartheNaorMinimalProjections.lean} & 12 Lean 4.36.0 \texttt{Init}-only theorems \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{12}
 
 \bibitem{Ball1986}
 K.~Ball,
@@ -868,15 +1010,30 @@ S.~Brazitikos and A.~Eskenazis,
 \emph{The dimension-free threshold for maximal sections of $\ell_p$},
 preprint arXiv:2611.07619 (2026).
 
+\bibitem{ChasapisKonigTkocz2021}
+G.~Chasapis, H.~K\"{o}nig, and T.~Tkocz,
+\emph{From Ball's cube slicing inequality to Khinchin-type inequalities for negative moments},
+J.\ Funct.\ Anal.\ (2021) (arXiv:2011.12251).
+
 \bibitem{EskenazisNayarTkocz2024}
 A.~Eskenazis, P.~Nayar, and T.~Tkocz,
 \emph{Resilience of cube slicing in $\ell_p$},
 Duke Math.\ J.\ \textbf{173} (2024), no.~17, 3377 to 3412 (arXiv:2211.01986).
 
+\bibitem{Haagerup1981}
+U.~Haagerup,
+\emph{The best constants in the Khintchine inequality},
+Studia Math.\ \textbf{70} (1981), no.~3, 231 to 283.
+
 \bibitem{Konig2024}
 H.~K\"{o}nig,
 \emph{On hyperplane sections and projections in $\ell_p^n$},
 Banach J.\ Math.\ Anal.\ \textbf{18} (2024), Article~64 (arXiv:2403.14456).
+
+\bibitem{LatalaOleszkiewicz1994}
+R.~Lata{\l}a and K.~Oleszkiewicz,
+\emph{On the best constant in the Khinchin-Kahane inequality},
+Studia Math.\ \textbf{109} (1994), no.~1, 101 to 104.
 
 \bibitem{MeyerPajor1988}
 M.~Meyer and A.~Pajor,

@@ -17,8 +17,8 @@ with unique phase transition at $q_0 = 4/3$ where both branches equal $2^{-1/4}$
 | 1 | `verify/verify_zero_float.py` | Zero-float AST `(0, 0, 0)` FLINT-Arb certification of all 5 modules on $\theta \in (0, 1/2)$ | `python -u verify/verify_zero_float.py` |
 | 2 | `verify/hp_check.py` | Independent 60-digit `mpmath` verification (`HP_ALL_PASS`) | `python -u verify/hp_check.py` |
 | 3 | `tests/test_barthe_naor.py` | `pytest -W error` suite including adversarial negative controls | `pytest -v -W error tests/` |
-| 4 | `lean/BartheNaorMinimalProjections.lean` | Lean 4.36.0 `Init`-only formalization (12 theorems, 0 `sorry`, axioms $\subseteq \{\text{propext}, \text{Quot.sound}\}$) | `cd lean && lake build` |
-| 5 | `paper/main.tex` | Self-contained manuscript compiling cleanly (`0` warnings/overfull/underfull) | `cd paper && pdflatex main.tex` |
+| 4 | `lean/BartheNaorMinimalProjections.lean` | Lean 4.36.0 `Init`-only formalization (16 audited elementary theorems, 0 `sorry`, axioms $\subseteq \{\text{propext}, \text{Quot.sound}\}$) | `cd lean && lake build` |
+| 5 | `paper/main.tex` | Manuscript stating every certified inequality (Props. 4.1, 4.2, 4.4, 5.4), compiling cleanly (`0` warnings/overfull/underfull) | `cd paper && pdflatex main.tex` |
 
 ## License
 
